@@ -9,6 +9,7 @@ struct GardenPalette {
         if(accent==1){forest=juce::Colour(dark?0xffffacd5:0xff9b2869);sage=juce::Colour(dark?0xffc895b4:0xffb36994);gold=juce::Colour(dark?0xffffce9c:0xff94531e);paper=juce::Colour(dark?0xff271b29:0xffffedf5);panel=juce::Colour(dark?0xff352538:0xfffff8fc);background=juce::Colour(dark?0xff19121f:0xfff2d5e7);line=juce::Colour(dark?0xff64465e:0xffdcb6ce);ink=juce::Colour(dark?0xffffedf7:0xff49263e);muted=juce::Colour(dark?0xffd2aec5:0xff805b73);}
         if(accent==2){forest=juce::Colour(dark?0xff8edcff:0xff126187);sage=juce::Colour(dark?0xffa7b8ee:0xff667aa8);gold=juce::Colour(dark?0xffeab1ff:0xff884da4);paper=juce::Colour(dark?0xff152336:0xffedf5ff);panel=juce::Colour(dark?0xff20334b:0xfff9fcff);background=juce::Colour(dark?0xff101827:0xffdce6fa);line=juce::Colour(dark?0xff3f5677:0xffbfcee2);ink=juce::Colour(dark?0xffe4f5ff:0xff22364f);muted=juce::Colour(dark?0xffacc5e2:0xff5e738b);}
         if(accent==3){forest=juce::Colour(dark?0xffffbb85:0xff9d4519);sage=juce::Colour(dark?0xffd6a59a:0xffad7860);gold=juce::Colour(dark?0xffe8aaff:0xff8a419c);paper=juce::Colour(dark?0xff302024:0xfffff1e6);panel=juce::Colour(dark?0xff402d32:0xfffffaf4);background=juce::Colour(dark?0xff21171e:0xfff4dacc);line=juce::Colour(dark?0xff70504c:0xffdec1b2);ink=juce::Colour(dark?0xfffff0df:0xff513329);muted=juce::Colour(dark?0xffdbb7a9:0xff88665a);}
+        if(accent==4){forest=juce::Colour(dark?0xff00f0ff:0xff007f91);sage=juce::Colour(dark?0xffff35b8:0xffb50072);gold=juce::Colour(dark?0xffffdc45:0xff986800);paper=juce::Colour(dark?0xff100d1c:0xfff5f2fb);panel=juce::Colour(dark?0xff1b1730:0xffffffff);background=juce::Colour(dark?0xff080914:0xffe3e4f1);line=juce::Colour(dark?0xff4a3765:0xffbbc2d5);ink=juce::Colour(dark?0xfff5ecff:0xff1a1931);muted=juce::Colour(dark?0xffbeb2d3:0xff625c78);}
         if(accent>0)knob=panel.brighter(dark?.12f:.03f);
     }
 
@@ -52,11 +53,11 @@ private:
     GardenLook look;
     Stage stage;
     std::unique_ptr<juce::DialogWindow> composer;
-    juce::Label title,subtitle,pitch,status,ragaNotes,headMixLabel;
+    juce::Label title,subtitle,pitch,status,ragaNotes,headMixLabel,headClarityLabel,headResponseLabel;
     juce::ComboBox root,scale,mode,presets,voiceCount,aiCast,raga,languageChoice,themeChoice,voiceBank,headMode,headMachine,headMood;
     juce::ToggleButton theme{"Dark mode"};
     juce::ToggleButton formants{"Preserve formants"},aiPrint{"AI singers on print"};
-    juce::Slider aiBlend,headMix;
+    juce::Slider aiBlend,headMix,headClarity,headResponse;
     std::array<juce::TextButton,vg::voices> muteButtons,soloButtons;
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>> auditionAttachments;
     juce::TextButton render{"Render vocal + stems..."},help{"Ableton setup"},reveal{"Show renders"},importFile{"Render a file"},compose{"Notes + lyrics"};
@@ -64,7 +65,7 @@ private:
     std::vector<std::unique_ptr<Control>> controls;
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment>> choices;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> formantAttachment,aiAttachment;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> aiBlendAttachment,headMixAttachment;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> aiBlendAttachment,headMixAttachment,headClarityAttachment,headResponseAttachment;
     std::unique_ptr<juce::FileChooser> chooser;
     juce::File inputFile,outputFolder;
     vg::Settings renderSettings;
@@ -73,7 +74,8 @@ private:
     std::map<juce::ComboBox*,juce::PopupMenu> englishMenus;
     juce::String t(const juce::String& text)const{return vg::tr(p.language.load(),text);}
     void applyLanguage();
-    int lastCount=-1,lastAccent=-1,lastHeadMode=-1;
+    int lastCount=-1,lastAccent=-1,lastHeadMode=-1,preferredAccent=0;
+    bool autoCyberpunk=false;
     std::atomic<float> progress{0};std::atomic<bool> rendering{false};
     juce::String result;
     void applyTheme();
