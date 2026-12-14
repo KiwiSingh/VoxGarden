@@ -85,7 +85,7 @@ class TalkingHeadDSP {
     Biquad clarityFilter;
     std::array<float,bands> envelope{},centres{};
     std::array<double,maxCarrierNotes> phase{};
-    std::array<float,128> tbMod{},tbCarrier{},tbL{},tbR{},wetBlock{},clarityBlock{};
+    std::array<float,128> tbMod{},tbCarrier{},tbL{},tbR{},wetBlock{},clarityBlock{},clarityMixBlock{};
     std::vector<float> dryLeft,dryRight,wetDelay;
     mdatb::TalkBoxCore talkbox;
     mdatb::TalkBoxCore::Params talkboxParams{};
@@ -141,7 +141,7 @@ public:
         const float clarity=std::clamp(s.headClarity,0.f,1.f),response=std::clamp(s.headResponse,0.f,1.f);
         const float attackMs=24.f-22.f*response,releaseMs=155.f-125.f*response;
         attack=std::exp(-1.f/(attackMs*.001f*(float)sampleRate));release=std::exp(-1.f/(releaseMs*.001f*(float)sampleRate));
-        talkboxParams.quality=.68f+.25f*response;
+        talkboxParams.quality=.68f+.25f*response;talkbox.setParams(talkboxParams);
         for(int start=0;start<count;start+=128){
             const int n=std::min(128,count-start);
             for(int i=0;i<n;++i){
@@ -152,7 +152,7 @@ public:
                 const float clarityCoeff=clarityMagnitude>clarityEnvelope?attack:release;
                 clarityEnvelope=clarityCoeff*clarityEnvelope+(1.f-clarityCoeff)*clarityMagnitude;
                 const float clarityGate=std::clamp(clarityEnvelope*9.f,0.f,1.f);
-                const float clarityWet=clarityBlock[(size_t)i]*clarity*(.12f+.88f*clarityGate)*.2f;const int used=std::max(1,notes);
+                const float clarityWet=clarityBlock[(size_t)i]*clarity*(.12f+.88f*clarityGate)*.2f;clarityMixBlock[(size_t)i]=clarityWet;const int used=std::max(1,notes);
                 for(int k=0;k<used;++k){
                     const float note=notes>0?(float)s.midi[(size_t)k]:(float)nearest(noteBase,s.root,s.scale);
                     const float hz=std::clamp(noteHz(note),20.f,(float)sampleRate*.42f),dt=hz/(float)sampleRate;
@@ -185,7 +185,7 @@ public:
                 const size_t delayIndex=dryPos;
                 const float inL=left[start+i],inR=right[start+i],dryL=dryLeft[delayIndex],dryR=dryRight[delayIndex];
                 dryLeft[delayIndex]=inL;dryRight[delayIndex]=inR;
-                float wet=s.headMachine==1?std::tanh(tbL[(size_t)i]*1.65f)+clarityWet:wetBlock[(size_t)i];
+                float wet=s.headMachine==1?std::tanh(tbL[(size_t)i]*1.65f)+clarityMixBlock[(size_t)i]:wetBlock[(size_t)i];
                 wet*=toneFor(1100.f,s.headMood,s.headMachine==1?1:0);
                 const float delayedWet=wetDelay[delayIndex];wetDelay[delayIndex]=wet;
                 if(++dryPos>=dryLeft.size())dryPos=0;
@@ -255,19 +255,20 @@ public:
             else if(s.headMood==2){selected.detune*=1.25f;selected.vibrato*=1.25f;}
             else if(s.headMood==3){selected.detune*=.7f;selected.vibrato*=.75f;}
             selected.human=s.headMachine==2?.35f:19.f;selected.weird=s.headMachine==2?.12f:0.f;
+            selected.glide=s.headMachine==2?4.f+(1.f-s.headResponse)*58.f:34.f+(1.f-s.headResponse)*36.f;
             for(auto& v:selected.voice){v.level=0;v.mute=false;v.solo=false;v.degree=0;v.pan=0;v.formant=0;v.delay=0;}
             if(s.headMachine==2){
                 selected.count=7;selected.space=.06f;selected.width=.92f;selected.detune=1.2f;selected.vibrato=.7f;
                 const int degrees[7]{0,-3,-2,-1,1,2,3};
                 const float levels[7]{.62f,.28f,.24f,.22f,.22f,.24f,.28f};
                 const float pans[7]{0,-.76f,.76f,-.48f,.48f,-.64f,.64f};
-                for(int v=0;v<7;++v){auto& voice=selected.voice[(size_t)v];voice.degree=degrees[v];voice.level=levels[v];voice.pan=pans[v];voice.delay=(float)(v?1+v*1.4f:0);voice.formant=(v%2?-.45f:.45f)+(s.headMood==1?-.8f:s.headMood==2?1.1f:s.headMood==3?-1.25f:0.f);}
+                for(int v=0;v<7;++v){auto& voice=selected.voice[(size_t)v];voice.degree=degrees[v];voice.level=levels[v];voice.pan=pans[v];voice.delay=(float)(v?1+v*1.4f:0);voice.formant=(v%2?-.45f:.45f)+(s.headMood==1?-.8f:s.headMood==2?1.1f:s.headMood==3?-1.25f:0.f)+(s.headClarity-.58f)*3.f;}
             }else{
                 selected.mix=std::clamp(s.headMix,0.f,1.f)*.72f;selected.count=4;selected.space=.2f;selected.width=.98f;selected.detune=4.5f;selected.vibrato=2.6f;selected.human=23.f;
                 const int degrees[4]{2,4,6,8};
                 const float pans[4]{-.82f,.82f,-.38f,.38f};
                 const float levels[4]{.43f,.37f,.32f,.27f};
-                for(int v=0;v<4;++v){auto& voice=selected.voice[(size_t)v];voice.degree=degrees[v];voice.level=levels[v];voice.pan=pans[v];voice.delay=(float)(9+v*13);voice.formant=(v%2?1.6f:-1.6f)+(s.headMood==1?-1.f:s.headMood==2?1.5f:s.headMood==3?-2.f:0.f);}
+                for(int v=0;v<4;++v){auto& voice=selected.voice[(size_t)v];voice.degree=degrees[v];voice.level=levels[v];voice.pan=pans[v];voice.delay=(float)(9+v*13);voice.formant=(v%2?1.6f:-1.6f)+(s.headMood==1?-1.f:s.headMood==2?1.5f:s.headMood==3?-2.f:0.f)+(s.headClarity-.58f)*3.f;}
             }
             process(left,right,count,selected,stems,voiceInputs,dryMonitor);return;
         }
