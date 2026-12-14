@@ -238,7 +238,10 @@ void VoxGardenEditor::timerCallback(){
     auto note=p.engine.detectedNote.load();auto conf=p.engine.pitchConfidence.load();int n=(int)std::round(note);pitch.setText(conf>.8f?"Input  "+juce::String(vg::roots[(size_t)((n%12+12)%12)])+juce::String(n/12-1)+" / "+juce::String((note-n)*100,0)+" ct":"Listening for your vocal",juce::dontSendNotification);
     aiBlend.setEnabled(p.settings().aiPrint&&!vg::windowsBuild);
     const bool talking=p.settings().headMode==1;
-    if(lastHeadMode!=(talking?1:0)){lastHeadMode=talking?1:0;
+    if(lastHeadMode!=(talking?1:0)){
+        if(talking){preferredAccent=p.themeAccent.load();autoCyberpunk=true;p.setAppearanceTransient(4,p.darkMode.load());}
+        else if(autoCyberpunk){p.setAppearanceTransient(preferredAccent,p.darkMode.load());autoCyberpunk=false;}
+        lastHeadMode=talking?1:0;
         presets.setVisible(true);aiCast.setVisible(!talking);mode.setVisible(!talking);voiceCount.setVisible(!talking);formants.setVisible(!talking);
         stage.setVisible(!talking);voiceBank.setVisible(!talking);compose.setVisible(!talking);aiPrint.setVisible(!talking);aiBlend.setVisible(!talking);
         for(int i=0;i<10;++i){controls[(size_t)i]->label.setVisible(!talking);controls[(size_t)i]->slider.setVisible(!talking);}
@@ -247,11 +250,7 @@ void VoxGardenEditor::timerCallback(){
         headMachine.setVisible(talking);headMood.setVisible(talking);headMix.setVisible(talking);headMixLabel.setVisible(talking);headClarity.setVisible(talking);headResponse.setVisible(talking);headClarityLabel.setVisible(talking);headResponseLabel.setVisible(talking);
         resized();
     }
-    if(lastHeadMode!=(talking?1:0)){
-        if(talking){preferredAccent=p.themeAccent.load();autoCyberpunk=true;p.setAppearanceTransient(4,p.darkMode.load());}
-        else if(autoCyberpunk){p.setAppearanceTransient(preferredAccent,p.darkMode.load());autoCyberpunk=false;}
-        applyTheme();
-    }
+    if(lastAccent!=p.themeAccent.load())applyTheme();
     headMachine.setEnabled(talking);headMood.setEnabled(talking);headMix.setEnabled(talking);headClarity.setEnabled(talking);headResponse.setEnabled(talking);
     int count=p.settings().count;voiceCount.setSelectedId(count,juce::dontSendNotification);if(lastCount!=count){lastCount=count;for(int v=0;v<vg::voices;++v)for(int k=0;k<5;++k)controls[(size_t)(10+v*5+k)]->slider.setEnabled(v<count);repaint();}
     for(int v=0;v<vg::voices;++v){muteButtons[(size_t)v].setEnabled(v<count);soloButtons[(size_t)v].setEnabled(v<count);}
