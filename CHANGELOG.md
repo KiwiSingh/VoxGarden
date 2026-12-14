@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Add the cross-platform Talking Head mode with a 16-band envelope vocoder, formant-coloured Talkbox texture, key-aware Tuned lead and Harmony choir machine.
+- Add Classic, Warm, Bright and Dark moods, dry/effect Blend, host MIDI carrier support and local pitch-following fallback. No model download is required.
+
 ## 3.0.0 “Amphi” — 2026-10-26
 
 - Original native perspective amphitheatre, two camera elevations, separated selectable singers, stage mute/solo and automatic bank/row selection.

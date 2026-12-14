@@ -46,5 +46,5 @@ private:
     // Cache parameter pointers once. Never look up strings or allocate in processBlock.
     struct CachedVoice {std::atomic<float> *level,*pan,*formant,*delay,*degree,*mute,*solo;};
     std::array<CachedVoice,vg::voices> cachedVoice;
-    std::array<std::atomic<float>*,19> cached{};
+    std::array<std::atomic<float>*,23> cached{};
 };

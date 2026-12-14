@@ -52,11 +52,11 @@ private:
     GardenLook look;
     Stage stage;
     std::unique_ptr<juce::DialogWindow> composer;
-    juce::Label title,subtitle,pitch,status,ragaNotes;
-    juce::ComboBox root,scale,mode,presets,voiceCount,aiCast,raga,languageChoice,themeChoice,voiceBank;
+    juce::Label title,subtitle,pitch,status,ragaNotes,headMixLabel;
+    juce::ComboBox root,scale,mode,presets,voiceCount,aiCast,raga,languageChoice,themeChoice,voiceBank,headMode,headMachine,headMood;
     juce::ToggleButton theme{"Dark mode"};
     juce::ToggleButton formants{"Preserve formants"},aiPrint{"AI singers on print"};
-    juce::Slider aiBlend;
+    juce::Slider aiBlend,headMix;
     std::array<juce::TextButton,vg::voices> muteButtons,soloButtons;
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>> auditionAttachments;
     juce::TextButton render{"Render vocal + stems..."},help{"Ableton setup"},reveal{"Show renders"},importFile{"Render a file"},compose{"Notes + lyrics"};
@@ -64,7 +64,7 @@ private:
     std::vector<std::unique_ptr<Control>> controls;
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment>> choices;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> formantAttachment,aiAttachment;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> aiBlendAttachment;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> aiBlendAttachment,headMixAttachment;
     std::unique_ptr<juce::FileChooser> chooser;
     juce::File inputFile,outputFolder;
     vg::Settings renderSettings;
@@ -73,7 +73,7 @@ private:
     std::map<juce::ComboBox*,juce::PopupMenu> englishMenus;
     juce::String t(const juce::String& text)const{return vg::tr(p.language.load(),text);}
     void applyLanguage();
-    int lastCount=-1,lastAccent=-1;
+    int lastCount=-1,lastAccent=-1,lastHeadMode=-1;
     std::atomic<float> progress{0};std::atomic<bool> rendering{false};
     juce::String result;
     void applyTheme();

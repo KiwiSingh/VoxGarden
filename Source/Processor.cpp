@@ -2,7 +2,7 @@
 #include "Editor.h"
 #include "GenrePresets.h"
 namespace {
-const std::array<const char*,19> ids {"root","scale","mode","mix","gain","detune","vibrato","human","width","correction","glide","space","weird","formantLock","voiceCount","aiPrint","aiBlend","aiCast","raga"};
+const std::array<const char*,23> ids {"root","scale","mode","mix","gain","detune","vibrato","human","width","correction","glide","space","weird","formantLock","voiceCount","aiPrint","aiBlend","aiCast","raga","headMode","headMachine","headMood","headMix"};
 }
 juce::AudioProcessorValueTreeState::ParameterLayout VoxGardenProcessor::layout() {
     juce::AudioProcessorValueTreeState::ParameterLayout l;
@@ -45,16 +45,21 @@ juce::AudioProcessorValueTreeState::ParameterLayout VoxGardenProcessor::layout()
         l.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{prefix+"mute",1},name+"Mute",false));l.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{prefix+"solo",1},name+"Solo",false));
     }
     l.add(std::make_unique<juce::AudioParameterInt>(juce::ParameterID{"extraVoices",1},"Additional Choir Voices",0,16,0));
+    // Appended to preserve every existing host parameter index and saved automation lane.
+    l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{"headMode",1},"Performance Mode",juce::StringArray{"Choir","Talking Head"},0));
+    l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{"headMachine",1},"Talking Head Machine",juce::StringArray{"Vocoder","Talkbox","Tuned","Harmony"},0));
+    l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{"headMood",1},"Talking Head Mood",juce::StringArray{"Classic","Warm","Bright","Dark"},0));
+    f("headMix","Talking Head Blend",0,1,1);
     return l;
 }
 VoxGardenProcessor::VoxGardenProcessor(juce::File preferences):AudioProcessor(BusesProperties().withInput("Vocal",juce::AudioChannelSet::stereo(),true).withOutput("Choir",juce::AudioChannelSet::stereo(),true)),state(*this,nullptr,"VoxGardenState",layout()),appearanceFile(std::move(preferences)) {
     auto appearance=vg::loadAppearance(appearanceFile);themeAccent=appearance.accent;darkMode=appearance.dark;extraVoices=state.getRawParameterValue("extraVoices");
-    for(size_t i=0;i<19;++i)cached[i]=state.getRawParameterValue(ids[i]);
+    for(size_t i=0;i<23;++i)cached[i]=state.getRawParameterValue(ids[i]);
     for(int v=0;v<vg::voices;++v) {auto p="v"+juce::String(v+1)+"_";cachedVoice[(size_t)v]={state.getRawParameterValue(p+"level"),state.getRawParameterValue(p+"pan"),state.getRawParameterValue(p+"formant"),state.getRawParameterValue(p+"delay"),state.getRawParameterValue(p+"degree"),state.getRawParameterValue(p+"mute"),state.getRawParameterValue(p+"solo")};}
 }
 vg::Settings VoxGardenProcessor::settings() const {
     vg::Settings s;auto val=[&](int i){return cached[(size_t)i]->load(std::memory_order_relaxed);};
-    s.root=(int)val(0);s.scale=(int)val(1);s.mode=(int)val(2);s.mix=val(3);s.gain=val(4);s.detune=val(5);s.vibrato=val(6);s.human=val(7);s.width=val(8);s.correction=val(9);s.glide=val(10);s.space=val(11);s.weird=val(12);s.formantLock=val(13)>.5f;s.count=juce::jlimit(1,vg::voices,(int)val(14)+(int)extraVoices->load());s.aiPrint=val(15)>.5f;s.aiBlend=val(16);s.aiCast=(int)val(17);s.raga=(int)val(18);if(s.raga>0)s.scale=vg::ragaScales[(size_t)(s.raga-1)];
+    s.root=(int)val(0);s.scale=(int)val(1);s.mode=(int)val(2);s.headMode=(int)val(19);s.headMachine=(int)val(20);s.headMood=(int)val(21);s.headMix=val(22);s.mix=val(3);s.gain=val(4);s.detune=val(5);s.vibrato=val(6);s.human=val(7);s.width=val(8);s.correction=val(9);s.glide=val(10);s.space=val(11);s.weird=val(12);s.formantLock=val(13)>.5f;s.count=juce::jlimit(1,vg::voices,(int)val(14)+(int)extraVoices->load());s.aiPrint=val(15)>.5f;s.aiBlend=val(16);s.aiCast=(int)val(17);s.raga=(int)val(18);if(s.raga>0)s.scale=vg::ragaScales[(size_t)(s.raga-1)];
     for(int v=0;v<vg::voices;++v) {const auto& c=cachedVoice[(size_t)v];s.voice[(size_t)v]={c.level->load(),c.pan->load(),c.formant->load(),c.delay->load(),(int)c.degree->load(),c.mute->load()>.5f,c.solo->load()>.5f};}
     return s;
 }
@@ -189,17 +194,17 @@ void VoxGardenProcessor::processBlock(juce::AudioBuffer<float>& b,juce::MidiBuff
     const bool dryMonitor=printInProgress.load() || phase==TrackCapture::starting || phase==TrackCapture::recording || phase==TrackCapture::stopping || phase==TrackCapture::complete;
     auto processRange=[&](int from,int n){if(n<=0)return;s.midiCount=0;for(int i=0;i<128 && s.midiCount<128;++i)if(held[(size_t)i])s.midi[(size_t)s.midiCount++]=i;
         // In chord mode, silence wet voices until a chord is held.
-        auto active=s;if(s.mode==1 && s.midiCount==0)for(auto& v:active.voice)v.level=0;
+        auto active=s;if(s.mode==1 && s.midiCount==0 && !(s.headMode==1&&s.headMachine==3))for(auto& v:active.voice)v.level=0;
         engine.process(b.getWritePointer(0)+from,b.getWritePointer(1)+from,n,active,nullptr,nullptr,dryMonitor);
     };
     int cursor=0;
     for(const auto metadata:midi) {int at=juce::jlimit(cursor,b.getNumSamples(),metadata.samplePosition);processRange(cursor,at-cursor);cursor=at;auto m=metadata.getMessage();if(m.isNoteOn())held[(size_t)m.getNoteNumber()]=true;else if(m.isNoteOff())held[(size_t)m.getNoteNumber()]=false;else if(m.isAllNotesOff()||m.isAllSoundOff())held.fill(false);}
     processRange(cursor,b.getNumSamples()-cursor);midi.clear();
 }
-void VoxGardenProcessor::getStateInformation(juce::MemoryBlock& out) {auto tree=state.copyState();const juce::ScopedLock lock(scoreLock);tree.setProperty("schemaVersion",10,nullptr);tree.setProperty("themeAccent",themeAccent.load(),nullptr);tree.setProperty("scoreDraft",scoreDraft,nullptr);tree.setProperty("scoreLanguage",scoreLanguage,nullptr);tree.setProperty("scoreVoice",scoreVoice,nullptr);tree.setProperty("scoreChordMode",scoreChordMode,nullptr);tree.setProperty("darkMode",darkMode.load(),nullptr);tree.setProperty("language",language.load(),nullptr);if(auto xml=tree.createXml())copyXmlToBinary(*xml,out);}
+void VoxGardenProcessor::getStateInformation(juce::MemoryBlock& out) {auto tree=state.copyState();const juce::ScopedLock lock(scoreLock);tree.setProperty("schemaVersion",11,nullptr);tree.setProperty("themeAccent",themeAccent.load(),nullptr);tree.setProperty("scoreDraft",scoreDraft,nullptr);tree.setProperty("scoreLanguage",scoreLanguage,nullptr);tree.setProperty("scoreVoice",scoreVoice,nullptr);tree.setProperty("scoreChordMode",scoreChordMode,nullptr);tree.setProperty("darkMode",darkMode.load(),nullptr);tree.setProperty("language",language.load(),nullptr);if(auto xml=tree.createXml())copyXmlToBinary(*xml,out);}
 void VoxGardenProcessor::setStateInformation(const void* data,int size) {if(auto xml=getXmlFromBinary(data,size))if(xml->hasTagName(state.state.getType())){auto tree=juce::ValueTree::fromXml(*xml);{const juce::ScopedLock lock(scoreLock);scoreDraft=tree.getProperty("scoreDraft",scoreDraft).toString();scoreLanguage=juce::jlimit(0,5,(int)tree.getProperty("scoreLanguage",0));scoreVoice=juce::jlimit(0,9,(int)tree.getProperty("scoreVoice",0));scoreChordMode=juce::jlimit(0,2,(int)tree.getProperty("scoreChordMode",0));}themeAccent.store(juce::jlimit(0,3,(int)tree.getProperty("themeAccent",0)));darkMode.store((bool)tree.getProperty("darkMode",true));language.store(juce::jlimit(0,4,(int)tree.getProperty("language",0)));bool hasCount=false,hasAI=false,hasCast=false,hasRaga=false;for(int i=0;i<tree.getNumChildren();++i){auto id=tree.getChild(i).getProperty("id").toString();hasCount|=id=="voiceCount";hasAI|=id=="aiPrint";hasCast|=id=="aiCast";hasRaga|=id=="raga";}std::array<bool,vg::voices*2> auditionPresent{};
     for(int v=1;v<=vg::voices;++v)for(int k=0;k<2;++k){auto id="v"+juce::String(v)+(k==0?"_mute":"_solo");for(int i=0;i<tree.getNumChildren();++i)if(tree.getChild(i).getProperty("id").toString()==id)auditionPresent[(size_t)((v-1)*2+k)]=true;}
-    auto defaults=state.copyState();for(int i=0;i<defaults.getNumChildren();++i){auto id=defaults.getChild(i).getProperty("id").toString();bool extra=id=="extraVoices";if(id.startsWith("v"))extra|=id.substring(1).getIntValue()>8;if(!extra)continue;
+    auto defaults=state.copyState();for(int i=0;i<defaults.getNumChildren();++i){auto id=defaults.getChild(i).getProperty("id").toString();bool extra=id=="extraVoices"||id=="headMode"||id=="headMachine"||id=="headMood"||id=="headMix";if(id.startsWith("v"))extra|=id.substring(1).getIntValue()>8;if(!extra)continue;
         bool present=false;for(int k=0;k<tree.getNumChildren();++k)present|=tree.getChild(k).getProperty("id").toString()==id;
         if(!present){auto node=defaults.getChild(i).createCopy();auto* parameter=state.getParameter(id);node.setProperty("value",parameter->convertFrom0to1(parameter->getDefaultValue()),nullptr);tree.addChild(node,-1,nullptr);}}
     state.replaceState(tree);

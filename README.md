@@ -4,6 +4,12 @@
 
 A key-aware vocal choir effect by **Kiwi Singh**, with natural backing parts, playful voice transformations and optional local AI printing. **Version 3.0.0 — Amphi** · Apple Silicon macOS · VST3 + standalone.
 
+## Talking Head mode
+
+Switch from the choir to four real-time vocal machines: **Vocoder** uses a MIDI or pitch-following synth carrier shaped by your vocal; **Talkbox** adds vowel-formant emphasis and tube-like saturation; **Tuned** corrects the lead to the selected key and scale; **Harmony** uses the existing VoxGarden choir engine. Classic, Warm, Bright and Dark moods shape the vocoder/talkbox tone, and Blend balances the effect with the dry vocal.
+
+The filter bank, oscillator and pitch correction run locally in the shared C++ DSP, with no downloaded model or network service. The same controls and processing are included in the macOS and Windows builds. Choose the song key and scale yourself; automatic key detection is not provided.
+
 ## Windows preview
 
 A **Windows 10/11 x64 preview** is now available: [download Windows VST3 + standalone](https://github.com/KiwiSingh/VoxGarden/releases/tag/v3.0.0-windows-preview.1). It includes the 24-voice DSP choir and in-plugin score singing. Windows uses DirectML when available and CPU otherwise; the older optional Seed-VC conversion remains macOS-only. See [Windows setup and limits](Windows/README.md). The existing macOS stable release is unchanged.

@@ -6,6 +6,10 @@
 namespace {
 #define VG_PALETTE const auto& palette=static_cast<GardenLook&>(getLookAndFeel()).palette; const auto paper=palette.paper,ink=palette.ink,forest=palette.forest,sage=palette.sage,muted=palette.muted,line=palette.line,gold=palette.gold;
 void caption(juce::Graphics& g,const juce::String& s,int x,int y,int w,juce::Colour colour){g.setColour(colour);g.setFont(juce::FontOptions(vg::usesDevanagari(s)?12.f:10.f,juce::Font::bold));g.drawText(s,x,y,w,16,juce::Justification::centredLeft);}
+vg::Settings printableSettings(vg::Settings s){
+    if(s.headMode==1){s.aiPrint=false;s.mode=0;s.count=s.headMachine==3?4:1;}
+    return s;
+}
 }
 void GardenLook::drawToggleButton(juce::Graphics& g,juce::ToggleButton& button,bool over,bool){ const auto paper=palette.paper,ink=palette.ink,forest=palette.forest,sage=palette.sage,muted=palette.muted,line=palette.line,gold=palette.gold;
     auto box=juce::Rectangle<float>(3,(float)button.getHeight()*.5f-8,16,16);g.setColour(button.getToggleState()?forest:paper);g.fillRoundedRectangle(box,4);g.setColour(forest.withAlpha(over?.8f:.45f));g.drawRoundedRectangle(box,4,1);
@@ -92,9 +96,15 @@ VoxGardenEditor::VoxGardenEditor(VoxGardenProcessor& proc):AudioProcessorEditor(
     look.setColour(juce::Slider::textBoxTextColourId,ink);look.setColour(juce::Slider::textBoxOutlineColourId,juce::Colours::transparentBlack);look.setColour(juce::Slider::textBoxBackgroundColourId,juce::Colours::transparentBlack);look.setColour(juce::Slider::textBoxHighlightColourId,sage.withAlpha(.4f));look.setColour(juce::ComboBox::backgroundColourId,juce::Colours::white.withAlpha(.7f));look.setColour(juce::ComboBox::textColourId,ink);look.setColour(juce::ComboBox::outlineColourId,line);look.setColour(juce::TextButton::buttonColourId,juce::Colour(0xffe9e9df));look.setColour(juce::TextButton::textColourOffId,ink);look.setColour(juce::ToggleButton::textColourId,ink);look.setColour(juce::ToggleButton::tickColourId,forest);look.setColour(juce::PopupMenu::backgroundColourId,paper);look.setColour(juce::PopupMenu::textColourId,ink);look.setColour(juce::PopupMenu::highlightedBackgroundColourId,forest);look.setColour(juce::PopupMenu::highlightedTextColourId,paper);setLookAndFeel(&look);
     title.setText("VoxGarden",juce::dontSendNotification);title.setFont(juce::FontOptions("Georgia",35,juce::Font::plain));title.setColour(juce::Label::textColourId,ink);
     subtitle.setText("One voice. A room full of possibility.  /  Kiwi Singh",juce::dontSendNotification);subtitle.setFont(juce::FontOptions(13));subtitle.setColour(juce::Label::textColourId,muted);
-    for(auto* c:std::initializer_list<juce::Component*>{&title,&subtitle,&pitch,&status,&root,&scale,&mode,&presets,&voiceCount,&stage,&formants,&render,&help,&reveal,&importFile,&aiPrint,&aiBlend,&theme,&aiCast,&raga,&ragaNotes,&languageChoice,&themeChoice,&compose,&voiceBank})addAndMakeVisible(c);
+    for(auto* c:std::initializer_list<juce::Component*>{&title,&subtitle,&pitch,&status,&root,&scale,&mode,&presets,&voiceCount,&stage,&formants,&render,&help,&reveal,&importFile,&aiPrint,&aiBlend,&theme,&aiCast,&raga,&ragaNotes,&languageChoice,&themeChoice,&compose,&voiceBank,&headMode,&headMachine,&headMood,&headMix,&headMixLabel})addAndMakeVisible(c);
     for(int i=0;i<12;++i)root.addItem(vg::roots[(size_t)i],i+1);for(int i=0;i<9;++i)scale.addItem(vg::scales[(size_t)i],i+1);for(int i=1;i<=vg::voices;++i)voiceCount.addItem(juce::String(i)+(i==1?" voice":" voices"),i);
     mode.addItemList({"Scale harmony","MIDI chord","Chromatic intervals"},1);
+    headMode.addItemList({"Choir","Talking Head"},1);headMode.setComponentID("headMode");headMode.setTooltip("Choose VoxGarden's choir or robotic vocal machines.");
+    headMachine.addItemList({"Vocoder","Talkbox","Tuned","Harmony"},1);headMachine.setComponentID("headMachine");
+    headMood.addItemList({"Classic","Warm","Bright","Dark"},1);headMood.setComponentID("headMood");
+    headMixLabel.setText("Blend",juce::dontSendNotification);headMixLabel.setFont(juce::FontOptions(10,juce::Font::bold));
+    headMix.setSliderStyle(juce::Slider::LinearHorizontal);headMix.setTextBoxStyle(juce::Slider::TextBoxRight,false,38,20);
+    headMix.setTooltip("Balance the processed Talking Head sound with the dry vocal.");
     presets.addItem("Natural backing",1);presets.addItem("Unison ensemble",2);presets.addItem("Chapel",3);
     presets.addSectionHeading("Natural voices");presets.addItem("Intimate duet",6);presets.addItem("Studio quartet",7);presets.addItem("Warm chamber",8);presets.addItem("Soft alto choir",9);presets.addItem("Gospel backing",10);presets.addItem("Open fifths",11);presets.addItem("Airy unison",12);
     presets.addSectionHeading("Beyond the choir");presets.addItem("Glass garden",4);presets.addItem("Strange bloom",5);presets.addSectionHeading("Studio & harmony");
@@ -125,13 +135,14 @@ VoxGardenEditor::VoxGardenEditor(VoxGardenProcessor& proc):AudioProcessorEditor(
     aiCast.addItemList({"Original mixed cast","Female voices","Male voices","Alternating female / male"},1);
     aiCast.setTooltip("Reference voices for AI printing. DSP preview uses voicing and formant colour. New character presets set both. No input voice classification is performed.");
     presets.setComponentID("presets");presets.setText("Explore the choir...",juce::dontSendNotification);presets.onChange=[this]{p.applyPreset(presets.getSelectedId()-1);};
-    for(auto pair:std::initializer_list<std::pair<const char*,juce::ComboBox*>>{{"root",&root},{"scale",&scale},{"mode",&mode},{"aiCast",&aiCast},{"raga",&raga}})choices.push_back(std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(p.state,pair.first,*pair.second));
+    for(auto pair:std::initializer_list<std::pair<const char*,juce::ComboBox*>>{{"root",&root},{"scale",&scale},{"mode",&mode},{"aiCast",&aiCast},{"raga",&raga},{"headMode",&headMode},{"headMachine",&headMachine},{"headMood",&headMood}})choices.push_back(std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(p.state,pair.first,*pair.second));
     aiPrint.setEnabled(!vg::windowsBuild);
 #if JUCE_WINDOWS
     aiPrint.setTooltip("Legacy Seed-VC conversion is macOS-only in this preview. Use Notes + lyrics for Windows neural singing.");
 #endif
     aiAttachment=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"aiPrint",aiPrint);
-    aiBlend.setLookAndFeel(&look);aiBlend.setSliderStyle(juce::Slider::LinearHorizontal);aiBlend.setTextBoxStyle(juce::Slider::TextBoxRight,false,42,20);aiBlend.setTooltip("AI singer blend for printed audio. Live playback remains the DSP preview.");aiBlendAttachment=std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(p.state,"aiBlend",aiBlend);
+    aiBlend.setLookAndFeel(&look);headMix.setLookAndFeel(&look);aiBlend.setSliderStyle(juce::Slider::LinearHorizontal);aiBlend.setTextBoxStyle(juce::Slider::TextBoxRight,false,42,20);aiBlend.setTooltip("AI singer blend for printed audio. Live playback remains the DSP preview.");aiBlendAttachment=std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(p.state,"aiBlend",aiBlend);
+    headMixAttachment=std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(p.state,"headMix",headMix);
     formantAttachment=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"formantLock",formants);
     addControl("mix","CHOIR MIX");addControl("gain","OUTPUT");addControl("correction","SCALE LOCK");addControl("glide","GLIDE / MS");addControl("detune","DETUNE / CT");addControl("vibrato","VIBRATO / CT");addControl("human","TIMING / MS");addControl("width","WIDTH");addControl("space","ROOM");addControl("weird","MUTATION");
     for(int i=1;i<=vg::voices;++i){auto id="v"+juce::String(i)+"_";addControl(id+"degree","HARMONY");addControl(id+"level","LEVEL");addControl(id+"pan","POSITION");addControl(id+"formant","COLOUR / ST");addControl(id+"delay","DEPTH / MS");}
@@ -173,7 +184,7 @@ void VoxGardenEditor::paint(juce::Graphics& g){ VG_PALETTE
 }
 void VoxGardenEditor::resized(){
     theme.setBounds(610,9,135,25);themeChoice.setBounds(610,37,135,27);compose.setBounds(345,464,145,25);title.setBounds(82,17,420,46);subtitle.setBounds(84,58,510,22);presets.setBounds(768,39,328,33);aiCast.setBounds(870,76,226,23);
-    languageChoice.setBounds(610,70,135,26);raga.setBounds(36,185,300,30);ragaNotes.setBounds(352,174,730,48);
+    languageChoice.setBounds(610,70,135,26);headMode.setBounds(36,94,150,27);headMachine.setBounds(194,94,170,27);headMood.setBounds(372,94,128,27);headMixLabel.setBounds(514,98,55,18);headMix.setBounds(568,94,130,27);raga.setBounds(36,185,300,30);ragaNotes.setBounds(352,174,730,48);
     root.setBounds(36,130,99,30);scale.setBounds(147,130,185,30);mode.setBounds(345,130,205,30);voiceCount.setBounds(565,130,130,30);formants.setBounds(712,130,190,30);pitch.setBounds(900,130,194,30);
     voiceBank.setBounds(178,478,158,27);stage.setBounds(20,242,470,215);
     for(int i=0;i<10;++i){int x=511+(i%5)*117,y=253+(i/5)*99;controls[(size_t)i]->label.setBounds(x,y,110,16);controls[(size_t)i]->slider.setBounds(x,y+17,110,78);}
@@ -189,6 +200,17 @@ void VoxGardenEditor::timerCallback(){
     VG_PALETTE
     auto note=p.engine.detectedNote.load();auto conf=p.engine.pitchConfidence.load();int n=(int)std::round(note);pitch.setText(conf>.8f?"Input  "+juce::String(vg::roots[(size_t)((n%12+12)%12)])+juce::String(n/12-1)+" / "+juce::String((note-n)*100,0)+" ct":"Listening for your vocal",juce::dontSendNotification);
     aiBlend.setEnabled(p.settings().aiPrint&&!vg::windowsBuild);
+    const bool talking=p.settings().headMode==1;
+    if(lastHeadMode!=(talking?1:0)){lastHeadMode=talking?1:0;
+        presets.setVisible(!talking);aiCast.setVisible(!talking);mode.setVisible(!talking);voiceCount.setVisible(!talking);formants.setVisible(!talking);
+        stage.setVisible(!talking);voiceBank.setVisible(!talking);compose.setVisible(!talking);aiPrint.setVisible(!talking);aiBlend.setVisible(!talking);
+        for(int i=0;i<10;++i){controls[(size_t)i]->label.setVisible(!talking);controls[(size_t)i]->slider.setVisible(!talking);}
+        for(int i=10;i<(int)controls.size();++i){controls[(size_t)i]->label.setVisible(!talking);controls[(size_t)i]->slider.setVisible(!talking);}
+        for(auto& b:muteButtons)b.setVisible(!talking);for(auto& b:soloButtons)b.setVisible(!talking);
+        headMachine.setVisible(talking);headMood.setVisible(talking);headMix.setVisible(talking);headMixLabel.setVisible(talking);
+        resized();
+    }
+    headMachine.setEnabled(talking);headMood.setEnabled(talking&&(p.settings().headMachine==0||p.settings().headMachine==1));headMix.setEnabled(talking);
     int count=p.settings().count;voiceCount.setSelectedId(count,juce::dontSendNotification);if(lastCount!=count){lastCount=count;for(int v=0;v<vg::voices;++v)for(int k=0;k<5;++k)controls[(size_t)(10+v*5+k)]->slider.setEnabled(v<count);repaint();}
     for(int v=0;v<vg::voices;++v){muteButtons[(size_t)v].setEnabled(v<count);soloButtons[(size_t)v].setEnabled(v<count);}
     repaint();stage.refresh();
@@ -220,14 +242,14 @@ void VoxGardenEditor::timerCallback(){
 }
 void VoxGardenEditor::beginRender(){
     if(rendering.load()){signalThreadShouldExit();render.setEnabled(false);status.setText("Cancelling print; your source take will be kept.",juce::dontSendNotification);return;}
-    if(p.capture.getPhase()==TrackCapture::recording){renderSettings=p.settings();p.captureRenderSettings=renderSettings;p.capture.requestStop();return;}
+    if(p.capture.getPhase()==TrackCapture::recording){renderSettings=printableSettings(p.settings());p.captureRenderSettings=renderSettings;p.capture.requestStop();return;}
     if(rendering.load()||isThreadRunning()||capturePending)return;
-    if(p.settings().aiPrint && p.settings().aiBlend>0 && !vg::aiReady()){status.setText("AI singers need the free local runtime. Run Setup AI.command from the package first.",juce::dontSendNotification);return;}
-    if(p.settings().mode==1){status.setText("Track rendering uses Scale harmony or Chromatic mode. Print MIDI-chord performances with Live's audio recorder.",juce::dontSendNotification);return;}
+    if(p.settings().headMode==0&&p.settings().aiPrint && p.settings().aiBlend>0 && !vg::aiReady()){status.setText("AI singers need the free local runtime. Run Setup AI.command from the package first.",juce::dontSendNotification);return;}
+    if(p.settings().headMode==0&&p.settings().mode==1){status.setText("Track rendering uses Scale harmony or Chromatic mode. Print MIDI-chord performances with Live's audio recorder.",juce::dontSendNotification);return;}
     auto base=juce::File::getSpecialLocation(juce::File::userMusicDirectory).getChildFile("VoxGarden Renders");
     auto take=base.getNonexistentChildFile("Choir Take "+juce::Time::getCurrentTime().formatted("%Y-%m-%d %H-%M-%S"),"");
     if(!take.createDirectory()){status.setText("Could not create a take folder in Music/VoxGarden Renders.",juce::dontSendNotification);return;}
-    if(p.capture.begin(take.getChildFile("Input Vocal.wav"))){outputFolder=take;capturePending=true;renderSettings=p.settings();p.captureRenderSettings=renderSettings;importFile.setEnabled(false);reveal.setEnabled(false);}
+    if(p.capture.begin(take.getChildFile("Input Vocal.wav"))){outputFolder=take;capturePending=true;renderSettings=printableSettings(p.settings());p.captureRenderSettings=renderSettings;importFile.setEnabled(false);reveal.setEnabled(false);}
     else status.setText("Start audio playback in your host before capturing.",juce::dontSendNotification);
 }
 void VoxGardenEditor::chooseFile(){chooser=std::make_unique<juce::FileChooser>(t("Render a vocal file"),juce::File{},"*.wav;*.aif;*.aiff;*.flac");chooser->launchAsync(juce::FileBrowserComponent::openMode|juce::FileBrowserComponent::canSelectFiles,[safe=juce::Component::SafePointer<VoxGardenEditor>(this)](const juce::FileChooser& c){if(safe&&c.getResult().existsAsFile())safe->renderFile(c.getResult());});}
@@ -236,12 +258,12 @@ void VoxGardenEditor::filesDropped(const juce::StringArray& files,int,int){if(is
 void VoxGardenEditor::renderFile(const juce::File& f,bool trackTake){ VG_PALETTE
     if(capturePending&&!trackTake){status.setText(t("Stop the channel capture before rendering another file."),juce::dontSendNotification);return;}
     if(isThreadRunning()||rendering.load())return;inputFile=f;
-    if(!trackTake)renderSettings=p.settings();
+    if(!trackTake)renderSettings=printableSettings(p.settings());
 #if JUCE_WINDOWS
     renderSettings.aiPrint=false; // Modern score singing is supported; legacy Seed-VC printing is not.
 #endif
     if(renderSettings.aiPrint && renderSettings.aiBlend>0 && !vg::aiReady()){status.setText("AI runtime is not ready. Turn off AI singers for a DSP print, or run Setup AI.command.",juce::dontSendNotification);render.setEnabled(true);importFile.setEnabled(true);render.setButtonText("Render vocal + stems");return;}
-    if(renderSettings.mode==1){status.setText("Choose Scale harmony or Chromatic mode to render a vocal.",juce::dontSendNotification);render.setEnabled(true);importFile.setEnabled(true);render.setButtonText("Render vocal + stems");render.setColour(juce::TextButton::buttonColourId,forest);return;}
+    if(renderSettings.headMode==0&&renderSettings.mode==1){status.setText("Choose Scale harmony or Chromatic mode to render a vocal.",juce::dontSendNotification);render.setEnabled(true);importFile.setEnabled(true);render.setButtonText("Render vocal + stems");render.setColour(juce::TextButton::buttonColourId,forest);return;}
     outputFolder=trackTake?f.getParentDirectory():f.getParentDirectory().getNonexistentChildFile(f.getFileNameWithoutExtension()+" - VoxGarden","");progress=0;rendering=true;p.printInProgress=true;render.setEnabled(false);importFile.setEnabled(false);reveal.setEnabled(false);render.setButtonText("Cancel print");render.setEnabled(true);startThread();
 }
 void VoxGardenEditor::run(){
@@ -260,7 +282,7 @@ void VoxGardenEditor::applyTheme(){
     look.setColour(juce::PopupMenu::backgroundColourId,c.paper);look.setColour(juce::PopupMenu::textColourId,c.ink);
     look.setColour(juce::PopupMenu::highlightedBackgroundColourId,c.forest);look.setColour(juce::PopupMenu::highlightedTextColourId,c.paper);
     title.setColour(juce::Label::textColourId,c.ink);subtitle.setColour(juce::Label::textColourId,c.muted);
-    ragaNotes.setColour(juce::Label::textColourId,c.muted);status.setColour(juce::Label::textColourId,c.muted);pitch.setColour(juce::Label::textColourId,c.forest);
+    ragaNotes.setColour(juce::Label::textColourId,c.muted);headMixLabel.setColour(juce::Label::textColourId,c.muted);status.setColour(juce::Label::textColourId,c.muted);pitch.setColour(juce::Label::textColourId,c.forest);
     for(auto& control:controls)control->label.setColour(juce::Label::textColourId,c.muted);
     render.setColour(juce::TextButton::buttonColourId,c.forest);render.setColour(juce::TextButton::textColourOffId,c.paper);
     for(int v=0;v<vg::voices;++v)for(int k=0;k<2;++k){auto& button=k==0?muteButtons[(size_t)v]:soloButtons[(size_t)v];
@@ -273,6 +295,9 @@ void VoxGardenEditor::applyTheme(){
 void VoxGardenEditor::applyLanguage(){
     stage.setLanguage();
     lastLanguage=p.language.load();look.language=lastLanguage;languageChoice.setSelectedId(lastLanguage+1,juce::dontSendNotification);
+    headMode.changeItemText(1,t("Choir"));headMode.changeItemText(2,t("Talking Head"));
+    headMachine.changeItemText(1,t("Vocoder"));headMachine.changeItemText(2,t("Talkbox"));headMachine.changeItemText(3,t("Tuned"));headMachine.changeItemText(4,t("Harmony"));
+    headMood.changeItemText(1,t("Classic"));headMood.changeItemText(2,t("Warm"));headMood.changeItemText(3,t("Bright"));headMood.changeItemText(4,t("Dark"));
     for(auto& pair:englishMenus){auto* combo=pair.first;int selected=combo->getSelectedId();*combo->getRootMenu()=pair.second;
         juce::PopupMenu::MenuItemIterator iterator(*combo->getRootMenu(),true);while(iterator.next()){auto& item=iterator.getItem();item.text=t(item.text);}
         if(selected>0)combo->setText(combo->getItemText(combo->indexOfItemId(selected)),juce::dontSendNotification);
