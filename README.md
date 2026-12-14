@@ -6,7 +6,7 @@ A key-aware vocal choir effect by **Kiwi Singh**, with natural backing parts, pl
 
 ## Talking Head mode
 
-Switch from the choir to four real-time vocal machines: **Vocoder** uses a MIDI or pitch-following synth carrier shaped by your vocal; **Talkbox** adds vowel-formant emphasis and tube-like saturation; **Tuned** corrects the lead to the selected key and scale; **Harmony** uses the existing VoxGarden choir engine. Classic, Warm, Bright and Dark moods shape the vocoder/talkbox tone, and Blend balances the effect with the dry vocal.
+Switch from the choir to four real-time vocal machines: **Vocoder** uses a MIDI or pitch-following synth carrier shaped by a matched 20-band vocal filter bank; **Talkbox** uses LPC vocal-envelope transfer with consonant-aware noise excitation; **Tuned** snaps the lead to the selected scale and adds six pitch-shifted harmony voices; **Harmony** keeps the natural lead and adds a four-voice choir. Classic, Warm, Bright and Dark moods shape the vocoder/talkbox tone, and Blend balances the effect with the dry vocal.
 
 The filter bank, oscillator and pitch correction run locally in the shared C++ DSP, with no downloaded model or network service. The same controls and processing are included in the macOS and Windows builds. Choose the song key and scale yourself; automatic key detection is not provided.
 
@@ -109,7 +109,7 @@ Artifacts are under `build/VoxGarden_artefacts/Release`. See [validation](VALIDA
 
 ## License and credits
 
-VoxGarden uses the **GNU AGPL v3** license included in [LICENSE](LICENSE). Dependency licenses remain separate: [JUCE](Licenses/JUCE.md), [Signalsmith Stretch](Licenses/Signalsmith-Stretch.txt), [Signalsmith Linear](Licenses/Signalsmith-Linear.txt), and [Seed-VC GPL v3](Licenses/Seed-VC-GPL-3.0.txt). VCTK references are **CC BY 4.0**, with attribution and corpus metadata in [AI/Voices](AI/Voices). This is an independent project; no Cymatics code, assets or presets are included.
+VoxGarden uses the **GNU AGPL v3** license included in [LICENSE](LICENSE). Dependency licenses remain separate: [JUCE](Licenses/JUCE.md), [Signalsmith Stretch](Licenses/Signalsmith-Stretch.txt), [Signalsmith Linear](Licenses/Signalsmith-Linear.txt), [Seed-VC GPL v3](Licenses/Seed-VC-GPL-3.0.txt), and the [MDA TalkBox LPC core](ThirdParty/mda-talkbox-plus/NOTICE.md). VCTK references are **CC BY 4.0**, with attribution and corpus metadata in [AI/Voices](AI/Voices). This is an independent project; no Cymatics code, assets or presets are included.
 
 ## Chord-led singing
 

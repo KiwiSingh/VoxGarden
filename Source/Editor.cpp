@@ -234,7 +234,7 @@ void VoxGardenEditor::timerCallback(){
         headMachine.setVisible(talking);headMood.setVisible(talking);headMix.setVisible(talking);headMixLabel.setVisible(talking);
         resized();
     }
-    headMachine.setEnabled(talking);headMood.setEnabled(talking&&(p.settings().headMachine==0||p.settings().headMachine==1));headMix.setEnabled(talking);
+    headMachine.setEnabled(talking);headMood.setEnabled(talking);headMix.setEnabled(talking);
     int count=p.settings().count;voiceCount.setSelectedId(count,juce::dontSendNotification);if(lastCount!=count){lastCount=count;for(int v=0;v<vg::voices;++v)for(int k=0;k<5;++k)controls[(size_t)(10+v*5+k)]->slider.setEnabled(v<count);repaint();}
     for(int v=0;v<vg::voices;++v){muteButtons[(size_t)v].setEnabled(v<count);soloButtons[(size_t)v].setEnabled(v<count);}
     repaint();stage.refresh();

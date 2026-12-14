@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Add the cross-platform Talking Head mode with a 16-band envelope vocoder, formant-coloured Talkbox texture, key-aware Tuned lead and Harmony choir machine.
+- Replace the placeholder Talking Head DSP with a matched 20-band vocoder, an LPC Talkbox core, a tuned lead plus six harmony voices, and a natural lead plus four-voice choir. Add consonant-aware noise excitation and moods across all four machines.
 - Add Classic, Warm, Bright and Dark moods, dry/effect Blend, host MIDI carrier support and local pitch-following fallback. No model download is required.
 
 ## 3.0.0 “Amphi” — 2026-10-26
