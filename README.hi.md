@@ -2,7 +2,7 @@
 
 [English](README.md) · **हिन्दी** · [Deutsch](README.de.md) · [Nederlands](README.nl.md) · [Русский](README.ru.md)
 
-**Kiwi Singh** का स्वर-समूह आधारित गायन-कोरस प्लगइन: स्वाभाविक सहगान, मज़ेदार स्वर-रूपांतरण और वैकल्पिक स्थानीय AI रेंडर। **संस्करण 3.0.0 — Amphi** · Apple Silicon macOS · VST3 व स्टैंडअलोन।
+**Kiwi Singh** का स्वर-समूह आधारित गायन-कोरस प्लगइन: स्वाभाविक सहगान, मज़ेदार स्वर-रूपांतरण और वैकल्पिक स्थानीय AI रेंडर। **संस्करण 4.0.0 — Rebjörn** · Apple Silicon macOS · VST3 व स्टैंडअलोन।
 
 ## Windows preview
 
