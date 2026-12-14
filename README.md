@@ -2,7 +2,7 @@
 
 **English** · [हिन्दी](README.hi.md) · [Deutsch](README.de.md) · [Nederlands](README.nl.md) · [Русский](README.ru.md)
 
-A key-aware vocal choir effect by **Kiwi Singh**, with natural backing parts, playful voice transformations and optional local AI printing. **Version 3.0.0 — Amphi** · Apple Silicon macOS · VST3 + standalone.
+A key-aware vocal choir effect by **Kiwi Singh**, with natural backing parts, playful voice transformations and optional local AI printing. **Version 4.0.0 — Rebjörn** · Apple Silicon macOS · VST3 + standalone.
 
 ## Talking Head mode
 
