@@ -50,7 +50,7 @@ struct Settings {
     int aiCast=0; // mixed / female / male / alternating female-male references
     int root=0, scale=0, mode=0, count=8; // scale harmony / MIDI chord / fixed chromatic intervals
     int headMode=0, headMachine=0, headMood=0;
-    float headMix=1;
+    float headMix=1, headClarity=.58f, headResponse=.62f;
     float mix=1, gain=.7f, detune=5, vibrato=2, human=14, width=.8f, correction=.85f, glide=50, space=.12f, weird=0;
     bool formantLock=true, aiPrint=false;
     float aiBlend=1;
@@ -68,6 +68,12 @@ class TalkingHeadDSP {
             const float c=std::cos(w),alpha=std::sin(w)/(2.f*q),a0=1.f+alpha;
             b0=alpha/a0;b1=0;b2=-alpha/a0;a1=-2.f*c/a0;a2=(1.f-alpha)/a0;z1=z2=0;
         }
+        void setHighpass(float f,float q,float sr) {
+            const float w=juce::MathConstants<float>::twoPi*f/sr;
+            const float c=std::cos(w),alpha=std::sin(w)/(2.f*q),a0=1.f+alpha;
+            b0=(1.f+c)*.5f/a0;b1=-(1.f+c)/a0;b2=(1.f+c)*.5f/a0;
+            a1=-2.f*c/a0;a2=(1.f-alpha)/a0;z1=z2=0;
+        }
         float process(float x) {
             const float y=b0*x+z1;z1=b1*x-a1*y+z2;z2=b2*x-a2*y;
             if(std::abs(z1)<1e-20f)z1=0;
@@ -76,17 +82,24 @@ class TalkingHeadDSP {
         }
     };
     std::array<Biquad,bands> modFilter{},carrierFilter{},noiseFilter{};
+    Biquad clarityFilter;
     std::array<float,bands> envelope{},centres{};
     std::array<double,maxCarrierNotes> phase{};
-    std::array<float,128> tbMod{},tbCarrier{},tbL{},tbR{},wetBlock{};
+    std::array<float,128> tbMod{},tbCarrier{},tbL{},tbR{},wetBlock{},clarityBlock{};
     std::vector<float> dryLeft,dryRight,wetDelay;
     mdatb::TalkBoxCore talkbox;
     mdatb::TalkBoxCore::Params talkboxParams{};
     size_t dryPos=0;
     double sampleRate=48000;
-    float attack=0,release=0,mixSmooth=1,gainSmooth=.7f,noiseUnvoiced=0;
+    float attack=0,release=0,mixSmooth=1,gainSmooth=.7f,noiseUnvoiced=0,clarityEnvelope=0;
     uint32_t randomState=0x9e3779b9u;
     static float noteHz(float note){return 440.f*std::pow(2.f,(note-69.f)/12.f);}
+    static float softLimit(float x){
+        const float a=std::abs(x),knee=.92f,span=1.f-knee;
+        if(a<=knee)return x;
+        const float limited=knee+span*(1.f-std::exp(-(a-knee)/span));
+        return std::copysign(std::min(limited,1.f),x);
+    }
     static float polyBlep(float p,float dt){
         if(p<dt){float x=p/dt;return x+x-x*x-1.f;}
         if(p>1.f-dt){float x=(p-1.f)/dt;return x*x+x+x+1.f;}
@@ -107,8 +120,9 @@ class TalkingHeadDSP {
     }
 public:
     void prepare(double sr,int latency){
-        sampleRate=sr>0?sr:48000;envelope.fill(0);phase.fill(0);noiseUnvoiced=0;
-        attack=std::exp(-1.f/(.0025f*(float)sampleRate));release=std::exp(-1.f/(.055f*(float)sampleRate));
+        sampleRate=sr>0?sr:48000;envelope.fill(0);phase.fill(0);noiseUnvoiced=0;clarityEnvelope=0;
+        attack=std::exp(-1.f/(.012f*(float)sampleRate));release=std::exp(-1.f/(.085f*(float)sampleRate));
+        clarityFilter.setHighpass(2800.f,.707f,(float)sampleRate);
         const float lowMel=1127.f*std::log1p(80.f/700.f),highMel=1127.f*std::log1p(9000.f/700.f);
         for(int b=0;b<bands;++b){
             const float mel=lowMel+(highMel-lowMel)*((float)b+.5f)/bands;
@@ -124,11 +138,21 @@ public:
     }
     void process(const float* vocal,float* left,float* right,int count,const Settings& s,float detectedNote,bool voiced,bool dryMonitor,float* const* stems=nullptr,int stemOffset=0){
         const int notes=std::clamp(s.midiCount,0,maxCarrierNotes);
+        const float clarity=std::clamp(s.headClarity,0.f,1.f),response=std::clamp(s.headResponse,0.f,1.f);
+        const float attackMs=24.f-22.f*response,releaseMs=155.f-125.f*response;
+        attack=std::exp(-1.f/(attackMs*.001f*(float)sampleRate));release=std::exp(-1.f/(releaseMs*.001f*(float)sampleRate));
+        talkboxParams.quality=.68f+.25f*response;
         for(int start=0;start<count;start+=128){
             const int n=std::min(128,count-start);
             for(int i=0;i<n;++i){
                 const float noteBase=voiced?detectedNote:(float)(60+s.root%12);
-                float carrier=0.f,noiseSource=noise();const int used=std::max(1,notes);
+                float carrier=0.f,noiseSource=noise();
+                clarityBlock[(size_t)i]=clarityFilter.process(vocal[start+i]);
+                const float clarityMagnitude=std::abs(clarityBlock[(size_t)i]);
+                const float clarityCoeff=clarityMagnitude>clarityEnvelope?attack:release;
+                clarityEnvelope=clarityCoeff*clarityEnvelope+(1.f-clarityCoeff)*clarityMagnitude;
+                const float clarityGate=std::clamp(clarityEnvelope*9.f,0.f,1.f);
+                const float clarityWet=clarityBlock[(size_t)i]*clarity*(.12f+.88f*clarityGate)*.2f;const int used=std::max(1,notes);
                 for(int k=0;k<used;++k){
                     const float note=notes>0?(float)s.midi[(size_t)k]:(float)nearest(noteBase,s.root,s.scale);
                     const float hz=std::clamp(noteHz(note),20.f,(float)sampleRate*.42f),dt=hz/(float)sampleRate;
@@ -146,14 +170,14 @@ public:
                     if(centres[bi]>2600.f)high+=env;else if(centres[bi]<1400.f)low+=env;
                     if(s.headMachine==0){
                         const float car=carrierFilter[bi].process(carrier),nz=noiseFilter[bi].process(noiseSource);
-                        const float noiseMix=centres[bi]>2600.f?noiseUnvoiced*.72f:0.f;
+                        const float noiseMix=centres[bi]>2600.f?noiseUnvoiced*(.08f+.92f*clarity):0.f;
                         wet+=(car*(1.f-noiseMix)+nz*noiseMix)*env*toneFor(centres[bi],s.headMood,0);
                     }
                 }
                 const float ratio=high/(high+low+1e-8f);
                 const float target=juce::jlimit(0.f,1.f,(ratio-.20f)*4.5f);
                 noiseUnvoiced+=.015f*(target-noiseUnvoiced);
-                if(s.headMachine==0)wetBlock[(size_t)i]=std::tanh(wet*18.f);
+                if(s.headMachine==0)wetBlock[(size_t)i]=std::tanh(wet*12.f)+clarityWet;
                 else tbCarrier[(size_t)i]=carrier+noiseSource*noiseUnvoiced*.24f;
             }
             if(s.headMachine==1)talkbox.process(tbMod.data(),tbCarrier.data(),tbL.data(),tbR.data(),n);
@@ -161,15 +185,15 @@ public:
                 const size_t delayIndex=dryPos;
                 const float inL=left[start+i],inR=right[start+i],dryL=dryLeft[delayIndex],dryR=dryRight[delayIndex];
                 dryLeft[delayIndex]=inL;dryRight[delayIndex]=inR;
-                float wet=s.headMachine==1?std::tanh(tbL[(size_t)i]*2.4f):wetBlock[(size_t)i];
-                wet=std::tanh(wet*toneFor(1100.f,s.headMood,s.headMachine==1?1:0));
+                float wet=s.headMachine==1?std::tanh(tbL[(size_t)i]*1.65f)+clarityWet:wetBlock[(size_t)i];
+                wet*=toneFor(1100.f,s.headMood,s.headMachine==1?1:0);
                 const float delayedWet=wetDelay[delayIndex];wetDelay[delayIndex]=wet;
                 if(++dryPos>=dryLeft.size())dryPos=0;
                 mixSmooth+=.002f*(std::clamp(s.headMix,0.f,1.f)-mixSmooth);gainSmooth+=.002f*(s.gain-gainSmooth);
                 const float out=dryMonitor?dryL:(dryL*(1.f-mixSmooth)+delayedWet*mixSmooth)*gainSmooth;
                 const float outR=dryMonitor?dryR:(dryR*(1.f-mixSmooth)+delayedWet*mixSmooth)*gainSmooth;
-                left[start+i]=std::isfinite(out)?std::clamp(out,-1.f,1.f):0.f;
-                right[start+i]=std::isfinite(outR)?std::clamp(outR,-1.f,1.f):0.f;
+                left[start+i]=std::isfinite(out)?softLimit(out):0.f;
+                right[start+i]=std::isfinite(outR)?softLimit(outR):0.f;
                 if(stems){stems[0][stemOffset+start+i]=delayedWet*mixSmooth;stems[1][stemOffset+start+i]=delayedWet*mixSmooth;for(int v=1;v<voices;++v){stems[v*2][stemOffset+start+i]=0.f;stems[v*2+1][stemOffset+start+i]=0.f;}}
             }
         }
@@ -230,20 +254,20 @@ public:
             if(s.headMood==1){selected.detune*=.55f;selected.vibrato*=.6f;}
             else if(s.headMood==2){selected.detune*=1.25f;selected.vibrato*=1.25f;}
             else if(s.headMood==3){selected.detune*=.7f;selected.vibrato*=.75f;}
-            selected.human=s.headMachine==2?2.f:18.f;selected.weird=s.headMachine==2?.45f:0.f;
+            selected.human=s.headMachine==2?.35f:19.f;selected.weird=s.headMachine==2?.12f:0.f;
             for(auto& v:selected.voice){v.level=0;v.mute=false;v.solo=false;v.degree=0;v.pan=0;v.formant=0;v.delay=0;}
             if(s.headMachine==2){
-                selected.count=7;
+                selected.count=7;selected.space=.06f;selected.width=.92f;selected.detune=1.2f;selected.vibrato=.7f;
                 const int degrees[7]{0,-3,-2,-1,1,2,3};
-                const float levels[7]{.58f,.25f,.21f,.19f,.19f,.21f,.25f};
-                const float pans[7]{0,-.88f,.88f,-.46f,.46f,-.72f,.72f};
-                for(int v=0;v<7;++v){auto& voice=selected.voice[(size_t)v];voice.degree=degrees[v];voice.level=levels[v];voice.pan=pans[v];voice.delay=(float)(v?5+v*3:0);voice.formant=(v%2?-.8f:.8f)+(s.headMood==1?-1.2f:s.headMood==2?1.8f:s.headMood==3?-2.2f:0.f);}
+                const float levels[7]{.62f,.28f,.24f,.22f,.22f,.24f,.28f};
+                const float pans[7]{0,-.76f,.76f,-.48f,.48f,-.64f,.64f};
+                for(int v=0;v<7;++v){auto& voice=selected.voice[(size_t)v];voice.degree=degrees[v];voice.level=levels[v];voice.pan=pans[v];voice.delay=(float)(v?1+v*1.4f:0);voice.formant=(v%2?-.45f:.45f)+(s.headMood==1?-.8f:s.headMood==2?1.1f:s.headMood==3?-1.25f:0.f);}
             }else{
-                selected.count=4;
-                const int degrees[4]{0,2,4,6};
-                const float pans[4]{-.78f,.78f,-.36f,.36f};
-                const float levels[4]{.36f,.34f,.32f,.28f};
-                for(int v=0;v<4;++v){auto& voice=selected.voice[(size_t)v];voice.degree=degrees[v];voice.level=levels[v];voice.pan=pans[v];voice.delay=(float)(12+v*7);voice.formant=(v%2?1.1f:-1.1f)+(s.headMood==1?-1.2f:s.headMood==2?1.8f:s.headMood==3?-2.2f:0.f);}
+                selected.mix=std::clamp(s.headMix,0.f,1.f)*.72f;selected.count=4;selected.space=.2f;selected.width=.98f;selected.detune=4.5f;selected.vibrato=2.6f;selected.human=23.f;
+                const int degrees[4]{2,4,6,8};
+                const float pans[4]{-.82f,.82f,-.38f,.38f};
+                const float levels[4]{.43f,.37f,.32f,.27f};
+                for(int v=0;v<4;++v){auto& voice=selected.voice[(size_t)v];voice.degree=degrees[v];voice.level=levels[v];voice.pan=pans[v];voice.delay=(float)(9+v*13);voice.formant=(v%2?1.6f:-1.6f)+(s.headMood==1?-1.f:s.headMood==2?1.5f:s.headMood==3?-2.f:0.f);}
             }
             process(left,right,count,selected,stems,voiceInputs,dryMonitor);return;
         }
