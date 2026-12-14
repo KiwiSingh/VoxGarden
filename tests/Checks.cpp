@@ -28,6 +28,30 @@ int main(int argc,char** argv) {
         auto result=renderVocal(input,output,settings,progress,[]{return false;},singers);std::cout<<result<<std::endl;check(progress.load()==1,"AI singers pass through native mixing and stem export");return failures?1:0;
     }
     {
+        std::array<std::vector<float>,4> renders;
+        std::array<float,4> rms{},peaks{};
+        constexpr double sr=48000.0;constexpr int block=512,blocks=64;
+        for(int machine=0;machine<4;++machine){
+            VoxGardenProcessor processor;processor.prepareToPlay(sr,block);
+            processor.setValue("headMode",1);processor.setValue("headMachine",(float)machine);
+            processor.setValue("headMood",2);processor.setValue("headMix",.88f);
+            processor.setValue("headClarity",.72f);processor.setValue("headResponse",.68f);
+            juce::AudioBuffer<float> audio(2,block);juce::MidiBuffer midi;double phase=0;
+            renders[(size_t)machine].reserve((size_t)block*blocks);
+            double energy=0;float peak=0;bool finite=true;
+            for(int b=0;b<blocks;++b){
+                for(int i=0;i<block;++i){float vocal=.31f*(float)(std::sin(phase)+.32*std::sin(2*phase)+.13*std::sin(3*phase));phase+=juce::MathConstants<double>::twoPi*145.0/sr;
+                    audio.setSample(0,i,vocal);audio.setSample(1,i,vocal);}
+                processor.processBlock(audio,midi);
+                for(int i=0;i<block;++i){float sample=audio.getSample(0,i);finite&=std::isfinite(sample);peak=std::max(peak,std::abs(sample));energy+=(double)sample*sample;renders[(size_t)machine].push_back(sample);}
+            }
+            rms[(size_t)machine]=(float)std::sqrt(energy/(block*blocks));peaks[(size_t)machine]=peak;
+            check(finite&&rms[(size_t)machine]>1e-5f&&peak<.999f,"Talking Head machine renders finite vocal audio below full-scale clipping");
+        }
+        double delta=0,reference=0;for(size_t i=0;i<renders[2].size();++i){delta+=std::abs(renders[2][i]-renders[3][i]);reference+=std::abs(renders[2][i]);}
+        check(delta/std::max(1e-9,reference)>.025,"Tuned and Harmony produce distinct outputs from the same vocal");
+    }
+    {
         vg::Score notes;check(vg::parseScore(juce::String::fromUTF8("0\t0.5\t62\tसा\n0.75\t0.4\t60\tら"),notes).isEmpty()&&notes.size()==2&&notes[0].syllable==juce::String::fromUTF8("सा"),"Score preserves Unicode syllables, exact pitches and rests");
         check(vg::parseScore("0\t2\t62\tla\n0.5\t1\t60\tla",notes).isEmpty()&&notes.size()==2&&notes[0].duration==2,"Overlapping score notes preserve both durations");
         {vg::Score chords{{1,.5,67,"la"},{0,2,60,"la"},{0,1,64,"la"}};check(vg::assignScoreSyllables(chords,{"Hello","choir"})&&chords[0].syllable=="choir"&&chords[1].syllable=="Hello"&&chords[2].syllable=="Hello","One lyric per chord maps by onset while preserving table order");}
