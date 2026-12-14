@@ -70,6 +70,21 @@ bool VoxGardenProcessor::setAppearance(int accent,bool dark){themeAccent=juce::j
 void VoxGardenProcessor::setAppearanceTransient(int accent,bool dark){themeAccent=juce::jlimit(0,4,accent);darkMode=dark;}
 void VoxGardenProcessor::setChoirSize(int total){total=juce::jlimit(1,vg::voices,total);setValue("voiceCount",(float)std::min(8,total));setValue("extraVoices",(float)std::max(0,total-8));}
 void VoxGardenProcessor::applyPreset(int preset) {
+    // Adapted and rebalanced in C++ from Quackapella's GPL-3.0-or-later factory-preset recipes.
+    // See ThirdParty/quackapella/NOTICE.md. The Rust engine and plugin framework are not used.
+    struct HeadRecipe { int machine,mood; float clarity,response,blend; };
+    static constexpr std::array<HeadRecipe,8> headRecipes{{
+        {0,2,.92f,.88f,.84f}, {0,3,.64f,.42f,.76f},
+        {1,2,.86f,.74f,.84f}, {1,1,.72f,.48f,.78f},
+        {2,2,.96f,.98f,.94f}, {2,1,.73f,.80f,.90f},
+        {3,3,.66f,.38f,.72f}, {3,2,.82f,.57f,.79f}
+    }};
+    if(preset>=77&&preset<=84){
+        const auto recipe=headRecipes[(size_t)(preset-77)];
+        setValue("headMode",1);setValue("headMachine",(float)recipe.machine);setValue("headMood",(float)recipe.mood);
+        setValue("headClarity",recipe.clarity);setValue("headResponse",recipe.response);setValue("headMix",recipe.blend);
+        return;
+    }
     // Root and scale belong to the song, so starting sounds retain them.
     for(int v=1;v<=vg::voices;++v){auto prefix="v"+juce::String(v)+"_";setValue(prefix+"mute",0);setValue(prefix+"solo",0);}
     setValue("extraVoices",0);
