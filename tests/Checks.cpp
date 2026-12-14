@@ -49,7 +49,13 @@ int main(int argc,char** argv) {
             check(finite&&rms[(size_t)machine]>1e-5f&&peak<.999f,"Talking Head machine renders finite vocal audio below full-scale clipping");
         }
         double delta=0,reference=0;for(size_t i=0;i<renders[2].size();++i){delta+=std::abs(renders[2][i]-renders[3][i]);reference+=std::abs(renders[2][i]);}
-        check(delta/std::max(1e-9,reference)>.025,"Tuned and Harmony produce distinct outputs from the same vocal");
+        check(delta/std::max(1e-9,reference)>.12,"Tuned and Harmony produce materially different outputs from the same vocal");
+        VoxGardenProcessor choir;choir.prepareToPlay(sr,block);juce::AudioBuffer<float> choirAudio(2,block);juce::MidiBuffer choirMidi;double choirPhase=0;std::vector<float> choirRender;choirRender.reserve((size_t)block*blocks);
+        for(int b=0;b<blocks;++b){for(int i=0;i<block;++i){float vocal=.31f*(float)(std::sin(choirPhase)+.32*std::sin(2*choirPhase)+.13*std::sin(3*choirPhase));choirPhase+=juce::MathConstants<double>::twoPi*145.0/sr;choirAudio.setSample(0,i,vocal);choirAudio.setSample(1,i,vocal);}
+            choir.processBlock(choirAudio,choirMidi);for(int i=0;i<block;++i)choirRender.push_back(choirAudio.getSample(0,i));}
+        double tunedChoirDelta=0,harmonyChoirDelta=0,choirReference=0;for(size_t i=0;i<choirRender.size();++i){tunedChoirDelta+=std::abs(renders[2][i]-choirRender[i]);harmonyChoirDelta+=std::abs(renders[3][i]-choirRender[i]);choirReference+=std::abs(choirRender[i]);}
+        check(tunedChoirDelta/std::max(1e-9,choirReference)>.20,"Tuned uses a distinct robotic carrier path instead of choir shifters");
+        check(harmonyChoirDelta/std::max(1e-9,choirReference)>.20,"Harmony uses a formant-shaped chord carrier instead of choir shifters");
         auto renderControls=[](int machine,float clarity,float response){
             VoxGardenProcessor processor;constexpr int testBlock=256,testBlocks=48;constexpr double rate=48000.;
             processor.prepareToPlay(rate,testBlock);processor.setValue("headMode",1);processor.setValue("headMachine",(float)machine);
