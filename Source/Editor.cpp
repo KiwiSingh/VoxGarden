@@ -1,4 +1,5 @@
 #include "Editor.h"
+#include "TalkingHeadResources.h"
 #include "Offline.h"
 #include "AI.h"
 #include "Composer.h"
@@ -176,6 +177,29 @@ void VoxGardenEditor::paint(juce::Graphics& g){ VG_PALETTE
     g.setColour(palette.panel);g.fillRoundedRectangle(20,103,1080,126,13);caption(g,t("ROOT"),36,111,105,muted);caption(g,t("SCALE"),147,111,170,muted);caption(g,t("HARMONY MODE"),345,111,190,muted);caption(g,t("CHOIR SIZE"),565,111,125,muted);
     caption(g,t("RAGA / NOTE SET"),36,166,300,muted);
     g.setColour(palette.panel);g.fillRoundedRectangle(505,242,595,215,16);
+    if(p.settings().headMode==1){
+        const auto& portrait=juce::ImageFileFormat::loadFrom(TalkingHeadData::TalkingHeadKitsune_png,(size_t)TalkingHeadData::TalkingHeadKitsune_pngSize);
+        const float level=juce::jlimit(0.f,1.f,p.engine.inputLevel.load(std::memory_order_relaxed));
+        g.setColour(forest.withAlpha(.10f));g.fillEllipse(34,250,198,198);
+        if(portrait.isValid())g.drawImageWithin(portrait,34,250,198,198,juce::RectanglePlacement::centred);
+        caption(g,t("TALKING HEAD"),244,265,225,forest);
+        g.setColour(ink);g.setFont(juce::FontOptions(21,juce::Font::bold));g.drawText(headMachine.getText(),244,286,225,30,juce::Justification::centredLeft);
+        caption(g,t("LIVE INPUT"),244,330,220,muted);
+        auto meter=juce::Rectangle<float>(244,351,222,9);g.setColour(line);g.fillRoundedRectangle(meter,4.5f);
+        g.setColour(forest);g.fillRoundedRectangle(meter.withWidth(meter.getWidth()*std::sqrt(level)),4.5f);
+        g.setColour(muted);g.setFont(juce::FontOptions(10));g.drawText(juce::String(juce::Decibels::gainToDecibels(std::max(level,1.0e-5f)),1)+" dBFS",244,365,222,16,juce::Justification::centredLeft);
+        caption(g,t("VOICE REACTOR"),525,258,450,muted);
+        g.setColour(ink);g.setFont(juce::FontOptions(16,juce::Font::bold));g.drawText(headMood.getText()+"  /  "+headMachine.getText(),525,278,540,24,juce::Justification::centredLeft);
+        const float baseY=373, barW=19.f, gap=12.f;
+        for(int i=0;i<20;++i){
+            const float modulation=.18f+.82f*std::abs(std::sin(i*.59f+level*5.2f));
+            const float h=5.f+43.f*std::sqrt(level)*modulation;
+            const float x=526.f+i*(barW+gap);
+            g.setColour(i<10?forest.withAlpha(.35f+.6f*level):gold.withAlpha(.25f+.65f*level));
+            g.fillRoundedRectangle(x,baseY-h,barW,h,4.f);
+        }
+        caption(g,t("INPUT LEVEL VISUAL ONLY  /  AUDIO PATH UNCHANGED"),525,414,550,muted);
+    }
     caption(g,t("YOUR ENSEMBLE"),25,481,300,muted);g.setColour(muted);g.setFont(12);g.drawText(t("0 = unison   /   2 = third   /   4 = fifth in seven-note scales"),440,478,650,22,juce::Justification::right);
     g.setColour(palette.panel);g.fillRoundedRectangle(20,512,1080,294,14);
     auto ensemble=p.settings();

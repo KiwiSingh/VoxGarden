@@ -141,6 +141,7 @@ class Engine {
 public:
     PitchTracker pitch;
     std::atomic<float> detectedNote{60}, pitchConfidence{0};
+    std::atomic<float> inputLevel{0};
     int latency()const {return lat;}
     void prepare(double sampleRate) {
         sr=sampleRate>0?sampleRate:48000;pitch.prepare(sr);
@@ -159,6 +160,12 @@ public:
     }
     // Optional stems: 48 channels, stereo per voice. Caller preallocates and clears.
     void process(float* left,float* right,int count,const Settings& s,float* const* stems=nullptr,const float* const* voiceInputs=nullptr,bool dryMonitor=false) {
+        // Meter the incoming signal for the Talking Head UI. This value is
+        // display-only and is never fed back into the DSP path.
+        if(!(s.headMode==1 && s.headMachine>=2) && count>0){
+            double energy=0;for(int i=0;i<count;++i){const float monoInput=.5f*(left[i]+right[i]);energy+=(double)monoInput*monoInput;}
+            inputLevel.store((float)std::sqrt(energy/count),std::memory_order_relaxed);
+        }
         if(s.headMode==1 && s.headMachine>=2){
             Settings selected=s;selected.headMode=0;selected.mix=s.headMix;
             if(s.headMachine==2){selected.mode=0;selected.count=1;selected.gain=s.gain;selected.correction=1;selected.detune=0;selected.vibrato=0;selected.human=0;selected.space=0;selected.weird=0;
