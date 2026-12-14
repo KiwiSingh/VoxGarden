@@ -93,17 +93,21 @@ void Stage::mouseDown(const juce::MouseEvent& e){finishDrag();armed=false;auto s
 void Stage::mouseDrag(const juce::MouseEvent& e){if(!armed||selected<0||e.getDistanceFromDragStart()<3)return;if(!dragging){dragging=true;for(auto suffix:{"pan","delay"})p.state.getParameter("v"+juce::String(selected+1)+"_"+suffix)->beginChangeGesture();}auto delta=e.position-origin;float scale=(getWidth()*.5f-30)*(1-.28f*depthStart/80);auto set=[&](const char* suffix,float value){auto* parameter=p.state.getParameter("v"+juce::String(selected+1)+"_"+suffix);parameter->setValueNotifyingHost(parameter->convertTo0to1(value));};set("pan",juce::jlimit(-1.f,1.f,panStart+delta.x/scale));set("delay",juce::jlimit(0.f,80.f,depthStart-delta.y/depthSpan()*80));refresh();}
 void Stage::mouseUp(const juce::MouseEvent&){finishDrag();armed=false;}
 VoxGardenEditor::VoxGardenEditor(VoxGardenProcessor& proc):AudioProcessorEditor(proc),Thread("VoxGarden file renderer"),p(proc),stage(proc){
-    look.palette=GardenPalette(p.darkMode.load(),p.themeAccent.load());const auto paper=look.palette.paper,ink=look.palette.ink,forest=look.palette.forest,sage=look.palette.sage,muted=look.palette.muted,line=look.palette.line;
+    look.palette=GardenPalette(p.darkMode.load(),p.themeAccent.load());preferredAccent=p.themeAccent.load();const auto paper=look.palette.paper,ink=look.palette.ink,forest=look.palette.forest,sage=look.palette.sage,muted=look.palette.muted,line=look.palette.line;
     look.setColour(juce::Slider::textBoxTextColourId,ink);look.setColour(juce::Slider::textBoxOutlineColourId,juce::Colours::transparentBlack);look.setColour(juce::Slider::textBoxBackgroundColourId,juce::Colours::transparentBlack);look.setColour(juce::Slider::textBoxHighlightColourId,sage.withAlpha(.4f));look.setColour(juce::ComboBox::backgroundColourId,juce::Colours::white.withAlpha(.7f));look.setColour(juce::ComboBox::textColourId,ink);look.setColour(juce::ComboBox::outlineColourId,line);look.setColour(juce::TextButton::buttonColourId,juce::Colour(0xffe9e9df));look.setColour(juce::TextButton::textColourOffId,ink);look.setColour(juce::ToggleButton::textColourId,ink);look.setColour(juce::ToggleButton::tickColourId,forest);look.setColour(juce::PopupMenu::backgroundColourId,paper);look.setColour(juce::PopupMenu::textColourId,ink);look.setColour(juce::PopupMenu::highlightedBackgroundColourId,forest);look.setColour(juce::PopupMenu::highlightedTextColourId,paper);setLookAndFeel(&look);
     title.setText("VoxGarden",juce::dontSendNotification);title.setFont(juce::FontOptions("Georgia",35,juce::Font::plain));title.setColour(juce::Label::textColourId,ink);
     subtitle.setText("One voice. A room full of possibility.  /  Kiwi Singh",juce::dontSendNotification);subtitle.setFont(juce::FontOptions(13));subtitle.setColour(juce::Label::textColourId,muted);
-    for(auto* c:std::initializer_list<juce::Component*>{&title,&subtitle,&pitch,&status,&root,&scale,&mode,&presets,&voiceCount,&stage,&formants,&render,&help,&reveal,&importFile,&aiPrint,&aiBlend,&theme,&aiCast,&raga,&ragaNotes,&languageChoice,&themeChoice,&compose,&voiceBank,&headMode,&headMachine,&headMood,&headMix,&headMixLabel})addAndMakeVisible(c);
+    for(auto* c:std::initializer_list<juce::Component*>{&title,&subtitle,&pitch,&status,&root,&scale,&mode,&presets,&voiceCount,&stage,&formants,&render,&help,&reveal,&importFile,&aiPrint,&aiBlend,&theme,&aiCast,&raga,&ragaNotes,&languageChoice,&themeChoice,&compose,&voiceBank,&headMode,&headMachine,&headMood,&headMix,&headMixLabel,&headClarity,&headResponse,&headClarityLabel,&headResponseLabel})addAndMakeVisible(c);
     for(int i=0;i<12;++i)root.addItem(vg::roots[(size_t)i],i+1);for(int i=0;i<9;++i)scale.addItem(vg::scales[(size_t)i],i+1);for(int i=1;i<=vg::voices;++i)voiceCount.addItem(juce::String(i)+(i==1?" voice":" voices"),i);
     mode.addItemList({"Scale harmony","MIDI chord","Chromatic intervals"},1);
     headMode.addItemList({"Choir","Talking Head"},1);headMode.setComponentID("headMode");headMode.setTooltip("Choose VoxGarden's choir or robotic vocal machines.");
     headMachine.addItemList({"Vocoder","Talkbox","Tuned","Harmony"},1);headMachine.setComponentID("headMachine");
     headMood.addItemList({"Classic","Warm","Bright","Dark"},1);headMood.setComponentID("headMood");
     headMixLabel.setText("Blend",juce::dontSendNotification);headMixLabel.setFont(juce::FontOptions(10,juce::Font::bold));
+    headClarityLabel.setText("Clarity",juce::dontSendNotification);headClarityLabel.setFont(juce::FontOptions(10,juce::Font::bold));
+    headResponseLabel.setText("Envelope response",juce::dontSendNotification);headResponseLabel.setFont(juce::FontOptions(10,juce::Font::bold));
+    headClarity.setSliderStyle(juce::Slider::LinearHorizontal);headClarity.setTextBoxStyle(juce::Slider::TextBoxRight,false,34,18);headClarity.setTooltip("Adds a controlled consonant and upper-presence layer to the robotic voice.");
+    headResponse.setSliderStyle(juce::Slider::LinearHorizontal);headResponse.setTextBoxStyle(juce::Slider::TextBoxRight,false,34,18);headResponse.setTooltip("Controls envelope attack/release and tuning movement from fast to smooth.");
     headMix.setSliderStyle(juce::Slider::LinearHorizontal);headMix.setTextBoxStyle(juce::Slider::TextBoxRight,false,38,20);
     headMix.setTooltip("Balance the processed Talking Head sound with the dry vocal.");
     presets.addItem("Natural backing",1);presets.addItem("Unison ensemble",2);presets.addItem("Chapel",3);
@@ -114,6 +118,9 @@ VoxGardenEditor::VoxGardenEditor(VoxGardenProcessor& proc):AudioProcessorEditor(
     presets.addSectionHeading("Voice transformations");
     const juce::StringArray characters{"Female choir / male lead","Male choir / female lead","Velvet altos","Soprano halo","Baritone club","Bass cathedral","Mixed choir split","Her & him duet","Pixie chorus","Gentle giants"};
     for(int i=0;i<characters.size();++i)presets.addItem(characters[i],29+i);
+    presets.addSectionHeading("Talking Head / Robots");
+    const juce::StringArray headNames{"Vocoder / Neon consonants","Vocoder / Night drive","Talkbox / Bright tube","Talkbox / Warm tube","Tuned / Hard shine","Tuned / Soft glide","Harmony / Dark choir","Harmony / Radiant choir"};
+    for(int i=0;i<headNames.size();++i)presets.addItem(headNames[i],78+i);
     presets.addSectionHeading("Raga-inspired choirs");
     raga.addItem("Off",1);
     for(int i=0;i<8;++i){raga.addItem(vg::ragaNames[(size_t)i],i+2);
@@ -144,6 +151,9 @@ VoxGardenEditor::VoxGardenEditor(VoxGardenProcessor& proc):AudioProcessorEditor(
     aiAttachment=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"aiPrint",aiPrint);
     aiBlend.setLookAndFeel(&look);headMix.setLookAndFeel(&look);aiBlend.setSliderStyle(juce::Slider::LinearHorizontal);aiBlend.setTextBoxStyle(juce::Slider::TextBoxRight,false,42,20);aiBlend.setTooltip("AI singer blend for printed audio. Live playback remains the DSP preview.");aiBlendAttachment=std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(p.state,"aiBlend",aiBlend);
     headMixAttachment=std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(p.state,"headMix",headMix);
+    headClarity.setLookAndFeel(&look);headResponse.setLookAndFeel(&look);
+    headClarityAttachment=std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(p.state,"headClarity",headClarity);
+    headResponseAttachment=std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(p.state,"headResponse",headResponse);
     formantAttachment=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"formantLock",formants);
     addControl("mix","CHOIR MIX");addControl("gain","OUTPUT");addControl("correction","SCALE LOCK");addControl("glide","GLIDE / MS");addControl("detune","DETUNE / CT");addControl("vibrato","VIBRATO / CT");addControl("human","TIMING / MS");addControl("width","WIDTH");addControl("space","ROOM");addControl("weird","MUTATION");
     for(int i=1;i<=vg::voices;++i){auto id="v"+juce::String(i)+"_";addControl(id+"degree","HARMONY");addControl(id+"level","LEVEL");addControl(id+"pan","POSITION");addControl(id+"formant","COLOUR / ST");addControl(id+"delay","DEPTH / MS");}
@@ -159,38 +169,38 @@ VoxGardenEditor::VoxGardenEditor(VoxGardenProcessor& proc):AudioProcessorEditor(
     help.onClick=[this]{juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::InfoIcon,t("Your choir in Ableton Live"),vg::helpText(p.language.load()));};
     status.setColour(juce::Label::textColourId,muted);status.setFont(juce::FontOptions(12));pitch.setColour(juce::Label::textColourId,forest);pitch.setFont(juce::FontOptions(12));status.setText(vg::aiReady()?"AI singers are ready. Enable AI singers on print for neural voice conversion.":"Capture the vocal from this track, then print your choir and individual parts.",juce::dontSendNotification);
     capturePending=p.capture.getPhase()==TrackCapture::starting||p.capture.getPhase()==TrackCapture::recording||p.capture.getPhase()==TrackCapture::stopping||p.capture.getPhase()==TrackCapture::complete;
-    themeChoice.addItemList({"Garden","Rose","Ocean","Sunset"},1);themeChoice.setComponentID("themeChoice");
-    themeChoice.onChange=[this]{p.setAppearance(themeChoice.getSelectedId()-1,p.darkMode.load());applyTheme();p.updateHostDisplay(juce::AudioProcessor::ChangeDetails{}.withNonParameterStateChanged(true));};
+    themeChoice.addItemList({"Garden","Rose","Ocean","Sunset","Cyberpunk"},1);themeChoice.setComponentID("themeChoice");
+    themeChoice.onChange=[this]{preferredAccent=themeChoice.getSelectedId()-1;autoCyberpunk=false;p.setAppearance(preferredAccent,p.darkMode.load());applyTheme();p.updateHostDisplay(juce::AudioProcessor::ChangeDetails{}.withNonParameterStateChanged(true));};
     compose.onClick=[this]{if(composer){composer->setVisible(true);composer->toFront(true);return;}composer=showComposer(p);};
-    theme.onClick=[this]{p.setAppearance(p.themeAccent.load(),theme.getToggleState());applyTheme();p.updateHostDisplay(juce::AudioProcessor::ChangeDetails{}.withNonParameterStateChanged(true));};applyTheme();
+    theme.onClick=[this]{p.setAppearance(autoCyberpunk?preferredAccent:p.themeAccent.load(),theme.getToggleState());if(autoCyberpunk)p.setAppearanceTransient(4,theme.getToggleState());applyTheme();p.updateHostDisplay(juce::AudioProcessor::ChangeDetails{}.withNonParameterStateChanged(true));};applyTheme();
     for(auto* combo:{&root,&scale,&mode,&presets,&voiceCount,&aiCast,&raga,&themeChoice,&voiceBank})englishMenus.emplace(combo,*combo->getRootMenu());
     ragaNotes.setFont(juce::FontOptions(12));ragaNotes.setColour(juce::Label::textColourId,muted);
-    applyLanguage();setSize(1120,900);timerCallback();startTimerHz(12);
+    applyLanguage();setSize(1120,930);timerCallback();startTimerHz(12);
 }
 VoxGardenEditor::~VoxGardenEditor(){composer.reset();signalThreadShouldExit();stopThread(-1);p.printInProgress=false;setLookAndFeel(nullptr);}
 void VoxGardenEditor::addControl(const juce::String& id,const juce::String& name){ VG_PALETTE auto c=std::make_unique<Control>();c->label.setText(name,juce::dontSendNotification);c->label.setColour(juce::Label::textColourId,muted);c->label.setFont(juce::FontOptions(9.5f,juce::Font::bold));c->label.setJustificationType(juce::Justification::centred);bool global=controls.size()<10;c->slider.setLookAndFeel(&look);c->slider.setComponentID(id);c->slider.setSliderStyle(global?juce::Slider::RotaryHorizontalVerticalDrag:juce::Slider::LinearHorizontal);c->slider.setTextBoxStyle(juce::Slider::TextBoxBelow,false,76,19);c->slider.setDoubleClickReturnValue(true,p.state.getParameter(id)->convertFrom0to1(p.state.getParameter(id)->getDefaultValue()));addAndMakeVisible(c->label);addAndMakeVisible(c->slider);c->attachment=std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(p.state,id,c->slider);controls.push_back(std::move(c));}
 void VoxGardenEditor::paint(juce::Graphics& g){ VG_PALETTE
-    g.setGradientFill(juce::ColourGradient(paper,0,0,palette.background,1100,900,false));g.fillAll();
+    g.setGradientFill(juce::ColourGradient(paper,0,0,palette.background,1100,930,false));g.fillAll();
     // Small botanical mark; drawn natively so it stays crisp on Retina displays.
     g.setColour(juce::Colour(0xff294f46));g.fillRoundedRectangle(24,23,47,47,14);g.setColour(juce::Colour(0xffd4dfbe));juce::Path stem;stem.startNewSubPath(47,61);stem.quadraticTo(42,42,57,31);g.strokePath(stem,juce::PathStrokeType(1.5f));g.fillEllipse(34,35,11,19);g.fillEllipse(49,31,10,16);
     caption(g,t("KIWI SINGH  /  VOXGARDEN 3.0.0 / AMPHI"),83,76,300,muted);caption(g,t("START WITH A SOUND"),768,17,320,muted);caption(g,t("AI VOICE CAST"),768,78,100,muted);
-    g.setColour(palette.panel);g.fillRoundedRectangle(20,103,1080,126,13);caption(g,t("ROOT"),36,111,105,muted);caption(g,t("SCALE"),147,111,170,muted);caption(g,t("HARMONY MODE"),345,111,190,muted);caption(g,t("CHOIR SIZE"),565,111,125,muted);
-    caption(g,t("RAGA / NOTE SET"),36,166,300,muted);
-    g.setColour(palette.panel);g.fillRoundedRectangle(505,242,595,215,16);
+    g.setColour(palette.panel);g.fillRoundedRectangle(20,130,1080,126,13);caption(g,t("ROOT"),36,138,105,muted);caption(g,t("SCALE"),147,138,170,muted);caption(g,t("HARMONY MODE"),345,138,190,muted);caption(g,t("CHOIR SIZE"),565,138,125,muted);
+    caption(g,t("RAGA / NOTE SET"),36,195,300,muted);
+    g.setColour(palette.panel);g.fillRoundedRectangle(505,273,595,215,16);
     if(p.settings().headMode==1){
         const auto& portrait=juce::ImageFileFormat::loadFrom(TalkingHeadData::TalkingHeadKitsune_png,(size_t)TalkingHeadData::TalkingHeadKitsune_pngSize);
         const float level=juce::jlimit(0.f,1.f,p.engine.inputLevel.load(std::memory_order_relaxed));
-        g.setColour(forest.withAlpha(.10f));g.fillEllipse(34,250,198,198);
-        if(portrait.isValid())g.drawImageWithin(portrait,34,250,198,198,juce::RectanglePlacement::centred);
-        caption(g,t("TALKING HEAD"),244,265,225,forest);
-        g.setColour(ink);g.setFont(juce::FontOptions(21,juce::Font::bold));g.drawText(headMachine.getText(),244,286,225,30,juce::Justification::centredLeft);
-        caption(g,t("LIVE INPUT"),244,330,220,muted);
-        auto meter=juce::Rectangle<float>(244,351,222,9);g.setColour(line);g.fillRoundedRectangle(meter,4.5f);
+        g.setColour(forest.withAlpha(.10f));g.fillEllipse(34,281,198,198);
+        if(portrait.isValid())g.drawImageWithin(portrait,34,281,198,198,juce::RectanglePlacement::centred);
+        caption(g,t("TALKING HEAD"),244,296,225,forest);
+        g.setColour(ink);g.setFont(juce::FontOptions(21,juce::Font::bold));g.drawText(headMachine.getText(),244,317,225,30,juce::Justification::centredLeft);
+        caption(g,t("LIVE INPUT"),244,361,220,muted);
+        auto meter=juce::Rectangle<float>(244,382,222,9);g.setColour(line);g.fillRoundedRectangle(meter,4.5f);
         g.setColour(forest);g.fillRoundedRectangle(meter.withWidth(meter.getWidth()*std::sqrt(level)),4.5f);
-        g.setColour(muted);g.setFont(juce::FontOptions(10));g.drawText(juce::String(juce::Decibels::gainToDecibels(std::max(level,1.0e-5f)),1)+" dBFS",244,365,222,16,juce::Justification::centredLeft);
-        caption(g,t("VOICE REACTOR"),525,258,450,muted);
-        g.setColour(ink);g.setFont(juce::FontOptions(16,juce::Font::bold));g.drawText(headMood.getText()+"  /  "+headMachine.getText(),525,278,540,24,juce::Justification::centredLeft);
-        const float baseY=373, barW=19.f, gap=12.f;
+        g.setColour(muted);g.setFont(juce::FontOptions(10));g.drawText(juce::String(juce::Decibels::gainToDecibels(std::max(level,1.0e-5f)),1)+" dBFS",244,396,222,16,juce::Justification::centredLeft);
+        caption(g,t("VOICE REACTOR"),525,289,450,muted);
+        g.setColour(ink);g.setFont(juce::FontOptions(16,juce::Font::bold));g.drawText(headMood.getText()+"  /  "+headMachine.getText(),525,309,540,24,juce::Justification::centredLeft);
+        const float baseY=399, barW=16.f, gap=9.f;
         for(int i=0;i<20;++i){
             const float modulation=.18f+.82f*std::abs(std::sin(i*.59f+level*5.2f));
             const float h=5.f+43.f*std::sqrt(level)*modulation;
@@ -200,24 +210,27 @@ void VoxGardenEditor::paint(juce::Graphics& g){ VG_PALETTE
         }
         caption(g,t("INPUT LEVEL VISUAL ONLY  /  AUDIO PATH UNCHANGED"),525,414,550,muted);
     }
-    caption(g,t("YOUR ENSEMBLE"),25,481,300,muted);g.setColour(muted);g.setFont(12);g.drawText(t("0 = unison   /   2 = third   /   4 = fifth in seven-note scales"),440,478,650,22,juce::Justification::right);
-    g.setColour(palette.panel);g.fillRoundedRectangle(20,512,1080,294,14);
+    caption(g,t("YOUR ENSEMBLE"),25,512,300,muted);g.setColour(muted);g.setFont(12);g.drawText(t("0 = unison   /   2 = third   /   4 = fifth in seven-note scales"),440,509,650,22,juce::Justification::right);
+    g.setColour(palette.panel);g.fillRoundedRectangle(20,543,1080,294,14);
     auto ensemble=p.settings();
-    for(int row=0;row<8;++row){int v=(voiceBank.getSelectedId()-1)*8+row;int y=540+row*32;bool active=vg::voiceAudible(ensemble,v);g.setColour(v%2==0?forest.withAlpha(.025f):juce::Colours::transparentBlack);g.fillRoundedRectangle(27,(float)y,1066,31,5);g.setColour(active?forest.withAlpha(.09f):line.withAlpha(.4f));g.fillEllipse(36,(float)y+7,22,22);g.setColour(active?forest:muted.withAlpha(.4f));g.setFont(juce::FontOptions(11,juce::Font::bold));g.drawText(juce::String(v+1),36,y+7,22,22,juce::Justification::centred);if(v==stage.selectedSinger()){g.setColour(gold.withAlpha(.7f));g.drawRoundedRectangle(juce::Rectangle<float>(28,(float)y,1062,31),5,1);}}
-    g.setColour(line);g.drawHorizontalLine(835,24,1096);
+    for(int row=0;row<8;++row){int v=(voiceBank.getSelectedId()-1)*8+row;int y=571+row*32;bool active=vg::voiceAudible(ensemble,v);g.setColour(v%2==0?forest.withAlpha(.025f):juce::Colours::transparentBlack);g.fillRoundedRectangle(27,(float)y,1066,31,5);g.setColour(active?forest.withAlpha(.09f):line.withAlpha(.4f));g.fillEllipse(36,(float)y+7,22,22);g.setColour(active?forest:muted.withAlpha(.4f));g.setFont(juce::FontOptions(11,juce::Font::bold));g.drawText(juce::String(v+1),36,y+7,22,22,juce::Justification::centred);if(v==stage.selectedSinger()){g.setColour(gold.withAlpha(.7f));g.drawRoundedRectangle(juce::Rectangle<float>(28,(float)y,1062,31),5,1);}}
+    g.setColour(line);g.drawHorizontalLine(866,24,1096);
 }
 void VoxGardenEditor::resized(){
-    theme.setBounds(610,9,135,25);themeChoice.setBounds(610,37,135,27);compose.setBounds(345,464,145,25);title.setBounds(82,17,420,46);subtitle.setBounds(84,58,510,22);presets.setBounds(768,39,328,33);aiCast.setBounds(870,76,226,23);
-    languageChoice.setBounds(610,70,135,26);headMode.setBounds(36,94,150,27);headMachine.setBounds(194,94,170,27);headMood.setBounds(372,94,128,27);headMixLabel.setBounds(514,98,55,18);headMix.setBounds(568,94,130,27);raga.setBounds(36,185,300,30);ragaNotes.setBounds(352,174,730,48);
-    root.setBounds(36,130,99,30);scale.setBounds(147,130,185,30);mode.setBounds(345,130,205,30);voiceCount.setBounds(565,130,130,30);formants.setBounds(712,130,190,30);pitch.setBounds(900,130,194,30);
-    voiceBank.setBounds(178,478,158,27);stage.setBounds(20,242,470,215);
-    for(int i=0;i<10;++i){int x=511+(i%5)*117,y=253+(i/5)*99;controls[(size_t)i]->label.setBounds(x,y,110,16);controls[(size_t)i]->slider.setBounds(x,y+17,110,78);}
+    theme.setBounds(610,9,135,25);themeChoice.setBounds(610,37,135,27);compose.setBounds(345,495,145,25);title.setBounds(82,17,420,46);subtitle.setBounds(84,58,510,22);presets.setBounds(768,39,328,33);aiCast.setBounds(870,76,226,23);
+    languageChoice.setBounds(610,70,135,26);headMode.setBounds(36,94,150,27);headMachine.setBounds(194,94,170,27);headMood.setBounds(372,94,128,27);headMixLabel.setBounds(514,98,55,18);headMix.setBounds(568,94,130,27);raga.setBounds(36,213,300,30);ragaNotes.setBounds(352,202,730,48);
+    root.setBounds(36,157,99,30);scale.setBounds(147,157,185,30);mode.setBounds(345,157,205,30);voiceCount.setBounds(565,157,130,30);formants.setBounds(712,157,190,30);pitch.setBounds(900,157,194,30);
+    voiceBank.setBounds(178,509,158,27);stage.setBounds(20,273,470,215);
+    for(int i=0;i<10;++i){int x=511+(i%5)*117,y=284+(i/5)*99;controls[(size_t)i]->label.setBounds(x,y,110,16);controls[(size_t)i]->slider.setBounds(x,y+17,110,78);}
+    headClarityLabel.setBounds(525,432,220,16);headClarity.setBounds(525,448,238,25);
+    headResponseLabel.setBounds(780,432,280,16);headResponse.setBounds(780,448,282,25);
     int bank=std::max(0,voiceBank.getSelectedId()-1);
-    for(int v=0;v<vg::voices;++v){int row=v%8;bool visible=v/8==bank;for(int k=0;k<5;++k){auto& c=*controls[(size_t)(10+v*5+k)];int x=137+k*191;c.label.setVisible(visible&&row==0);c.label.setBounds(x,516,183,20);c.slider.setVisible(visible);c.slider.setBounds(x,540+row*32,183,30);}
-        muteButtons[(size_t)v].setVisible(visible);soloButtons[(size_t)v].setVisible(visible);muteButtons[(size_t)v].setBounds(66,543+row*32,27,24);soloButtons[(size_t)v].setBounds(99,543+row*32,27,24);}
-    aiPrint.setBounds(588,851,173,33);aiBlend.setBounds(770,851,150,33);
-    status.setBounds(25,809,1070,24);render.setBounds(24,851,244,33);importFile.setBounds(280,851,142,33);reveal.setBounds(434,851,142,33);help.setBounds(942,851,154,33);
+    for(int v=0;v<vg::voices;++v){int row=v%8;bool visible=v/8==bank;for(int k=0;k<5;++k){auto& c=*controls[(size_t)(10+v*5+k)];int x=137+k*191;c.label.setVisible(visible&&row==0);c.label.setBounds(x,547,183,20);c.slider.setVisible(visible);c.slider.setBounds(x,571+row*32,183,30);}
+        muteButtons[(size_t)v].setVisible(visible);soloButtons[(size_t)v].setVisible(visible);muteButtons[(size_t)v].setBounds(66,574+row*32,27,24);soloButtons[(size_t)v].setBounds(99,574+row*32,27,24);}
+    aiPrint.setBounds(588,883,173,33);aiBlend.setBounds(770,883,150,33);
+    status.setBounds(25,841,1070,24);render.setBounds(24,883,244,33);importFile.setBounds(280,883,142,33);reveal.setBounds(434,883,142,33);help.setBounds(942,883,154,33);
 }
+
 void VoxGardenEditor::timerCallback(){
     if(lastLanguage!=p.language.load())applyLanguage();
     if(theme.getToggleState()!=p.darkMode.load()||lastAccent!=p.themeAccent.load())applyTheme();
@@ -226,15 +239,20 @@ void VoxGardenEditor::timerCallback(){
     aiBlend.setEnabled(p.settings().aiPrint&&!vg::windowsBuild);
     const bool talking=p.settings().headMode==1;
     if(lastHeadMode!=(talking?1:0)){lastHeadMode=talking?1:0;
-        presets.setVisible(!talking);aiCast.setVisible(!talking);mode.setVisible(!talking);voiceCount.setVisible(!talking);formants.setVisible(!talking);
+        presets.setVisible(true);aiCast.setVisible(!talking);mode.setVisible(!talking);voiceCount.setVisible(!talking);formants.setVisible(!talking);
         stage.setVisible(!talking);voiceBank.setVisible(!talking);compose.setVisible(!talking);aiPrint.setVisible(!talking);aiBlend.setVisible(!talking);
         for(int i=0;i<10;++i){controls[(size_t)i]->label.setVisible(!talking);controls[(size_t)i]->slider.setVisible(!talking);}
         for(int i=10;i<(int)controls.size();++i){controls[(size_t)i]->label.setVisible(!talking);controls[(size_t)i]->slider.setVisible(!talking);}
         for(auto& b:muteButtons)b.setVisible(!talking);for(auto& b:soloButtons)b.setVisible(!talking);
-        headMachine.setVisible(talking);headMood.setVisible(talking);headMix.setVisible(talking);headMixLabel.setVisible(talking);
+        headMachine.setVisible(talking);headMood.setVisible(talking);headMix.setVisible(talking);headMixLabel.setVisible(talking);headClarity.setVisible(talking);headResponse.setVisible(talking);headClarityLabel.setVisible(talking);headResponseLabel.setVisible(talking);
         resized();
     }
-    headMachine.setEnabled(talking);headMood.setEnabled(talking);headMix.setEnabled(talking);
+    if(lastHeadMode!=(talking?1:0)){
+        if(talking){preferredAccent=p.themeAccent.load();autoCyberpunk=true;p.setAppearanceTransient(4,p.darkMode.load());}
+        else if(autoCyberpunk){p.setAppearanceTransient(preferredAccent,p.darkMode.load());autoCyberpunk=false;}
+        applyTheme();
+    }
+    headMachine.setEnabled(talking);headMood.setEnabled(talking);headMix.setEnabled(talking);headClarity.setEnabled(talking);headResponse.setEnabled(talking);
     int count=p.settings().count;voiceCount.setSelectedId(count,juce::dontSendNotification);if(lastCount!=count){lastCount=count;for(int v=0;v<vg::voices;++v)for(int k=0;k<5;++k)controls[(size_t)(10+v*5+k)]->slider.setEnabled(v<count);repaint();}
     for(int v=0;v<vg::voices;++v){muteButtons[(size_t)v].setEnabled(v<count);soloButtons[(size_t)v].setEnabled(v<count);}
     repaint();stage.refresh();
@@ -306,7 +324,7 @@ void VoxGardenEditor::applyTheme(){
     look.setColour(juce::PopupMenu::backgroundColourId,c.paper);look.setColour(juce::PopupMenu::textColourId,c.ink);
     look.setColour(juce::PopupMenu::highlightedBackgroundColourId,c.forest);look.setColour(juce::PopupMenu::highlightedTextColourId,c.paper);
     title.setColour(juce::Label::textColourId,c.ink);subtitle.setColour(juce::Label::textColourId,c.muted);
-    ragaNotes.setColour(juce::Label::textColourId,c.muted);headMixLabel.setColour(juce::Label::textColourId,c.muted);status.setColour(juce::Label::textColourId,c.muted);pitch.setColour(juce::Label::textColourId,c.forest);
+    ragaNotes.setColour(juce::Label::textColourId,c.muted);headMixLabel.setColour(juce::Label::textColourId,c.muted);headClarityLabel.setColour(juce::Label::textColourId,c.muted);headResponseLabel.setColour(juce::Label::textColourId,c.muted);status.setColour(juce::Label::textColourId,c.muted);pitch.setColour(juce::Label::textColourId,c.forest);
     for(auto& control:controls)control->label.setColour(juce::Label::textColourId,c.muted);
     render.setColour(juce::TextButton::buttonColourId,c.forest);render.setColour(juce::TextButton::textColourOffId,c.paper);
     for(int v=0;v<vg::voices;++v)for(int k=0;k<2;++k){auto& button=k==0?muteButtons[(size_t)v]:soloButtons[(size_t)v];
