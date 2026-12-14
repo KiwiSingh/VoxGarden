@@ -50,6 +50,26 @@ int main(int argc,char** argv) {
         }
         double delta=0,reference=0;for(size_t i=0;i<renders[2].size();++i){delta+=std::abs(renders[2][i]-renders[3][i]);reference+=std::abs(renders[2][i]);}
         check(delta/std::max(1e-9,reference)>.025,"Tuned and Harmony produce distinct outputs from the same vocal");
+        auto renderControls=[](int machine,float clarity,float response){
+            VoxGardenProcessor processor;constexpr int testBlock=256,testBlocks=48;constexpr double rate=48000.;
+            processor.prepareToPlay(rate,testBlock);processor.setValue("headMode",1);processor.setValue("headMachine",(float)machine);
+            processor.setValue("headMix",.88f);processor.setValue("headMood",0);processor.setValue("headClarity",clarity);processor.setValue("headResponse",response);
+            juce::AudioBuffer<float> audio(2,testBlock);juce::MidiBuffer midi;std::vector<float> result;result.reserve((size_t)testBlock*testBlocks);double phase=0;
+            for(int b=0;b<testBlocks;++b){
+                for(int i=0;i<testBlock;++i){const int absolute=b*testBlock+i;const float gate=(absolute%7200)<3600?.8f:.12f;
+                    const float vocal=.22f*gate*(float)(std::sin(phase)+.24*std::sin(2*phase)+.12*std::sin(3*phase)+.16*std::sin(27*phase));
+                    phase+=juce::MathConstants<double>::twoPi*145./rate;audio.setSample(0,i,vocal);audio.setSample(1,i,vocal);}
+                processor.processBlock(audio,midi);for(int i=0;i<testBlock;++i)result.push_back(audio.getSample(0,i));
+            }return result;
+        };
+        for(int machine=0;machine<4;++machine){
+            auto clarityLow=renderControls(machine,0.f,.58f),clarityHigh=renderControls(machine,1.f,.58f);
+            auto responseFast=renderControls(machine,.58f,0.f),responseSmooth=renderControls(machine,.58f,1.f);
+            double clarityDelta=0,responseDelta=0,referenceLevel=0;
+            for(size_t i=0;i<clarityLow.size();++i){clarityDelta+=std::abs(clarityHigh[i]-clarityLow[i]);responseDelta+=std::abs(responseFast[i]-responseSmooth[i]);referenceLevel+=std::abs(clarityLow[i]);}
+            check(clarityDelta/std::max(1e-9,referenceLevel)>.02,"Clarity audibly changes every Talking Head machine");
+            check(responseDelta/std::max(1e-9,referenceLevel)>.01,"Envelope response audibly changes every Talking Head machine");
+        }
     }
     {
         vg::Score notes;check(vg::parseScore(juce::String::fromUTF8("0\t0.5\t62\tसा\n0.75\t0.4\t60\tら"),notes).isEmpty()&&notes.size()==2&&notes[0].syllable==juce::String::fromUTF8("सा"),"Score preserves Unicode syllables, exact pitches and rests");
