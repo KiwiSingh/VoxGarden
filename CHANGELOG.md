@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 4.0.0 “Rebjörn” — 2026-12-14
+
+- Reduce Vocoder and Talkbox overdrive, add Clarity and Envelope Response controls, and separate Tuned's hard-pitch lead stack from Harmony's natural lead plus four-voice choir.
+- Add eight Talking Head presets adapted and rebalanced from Quackapella's GPL-3.0-or-later preset recipes, with attribution and license text in ThirdParty/quackapella.
+- Add a globally persistent Cyberpunk palette that activates on entry to Talking Head, and reflow the editor to remove the selector overlap.
+
 
 - Replace the placeholder Talking Head DSP with a matched 20-band vocoder, an LPC Talkbox core, a tuned lead plus six harmony voices, and a natural lead plus four-voice choir. Add consonant-aware noise excitation and moods across all four machines.
 - Add Classic, Warm, Bright and Dark moods, dry/effect Blend, host MIDI carrier support and local pitch-following fallback. No model download is required.
