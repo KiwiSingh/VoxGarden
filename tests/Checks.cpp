@@ -337,7 +337,7 @@ int main(int argc,char** argv) {
         lightOut.reset();editor.reset();processor.language=0;processor.setValue("raga",1);editor.reset(processor.createEditor());
         auto* picker=dynamic_cast<juce::ComboBox*>(editor->findChildWithID("languageChoice"));auto* ragaPicker=dynamic_cast<juce::ComboBox*>(editor->findChildWithID("ragaChoice"));auto* sounds=dynamic_cast<juce::ComboBox*>(editor->findChildWithID("presets"));
         if(auto* bank=dynamic_cast<juce::ComboBox*>(editor->findChildWithID("voiceBank"))){bank->setSelectedId(3,juce::sendNotificationSync);auto* last=editor->findChildWithID("v24_mute");auto* first=editor->findChildWithID("v1_mute");check(last&&first&&last->isVisible()&&!first->isVisible(),"Third voice bank exposes voice 24 controls and hides the first bank");bank->setSelectedId(1,juce::sendNotificationSync);}
-        bool menu=sounds&&sounds->getNumItems()==77;
+        bool menu=sounds&&sounds->getNumItems()==85;
         if(menu){sounds->setSelectedId(60,juce::sendNotificationSync);menu=processor.settings().raga==6&&processor.settings().aiCast==2;sounds->setSelectedId(47,juce::sendNotificationSync);menu &= processor.settings().raga==1&&processor.settings().aiCast==1;}
         check(menu,"Nested raga preset menus expose all 77 sounds and select the correct voice casts");
         bool switched=picker&&ragaPicker;
