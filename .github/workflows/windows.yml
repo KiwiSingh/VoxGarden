@@ -2,7 +2,7 @@ name: Windows x64
 on:
   workflow_dispatch:
   push:
-    branches: [windows-port]
+    branches: [windows-port, feat/talking-head-mode]
 permissions:
   contents: read
 jobs:
@@ -61,7 +61,7 @@ jobs:
       - name: Installer smoke test
         shell: pwsh
         run: |
-          $Root = "$pwd/dist/VoxGarden-3.0.0-Windows-x64-preview"
+          $Root = "$pwd/dist/VoxGarden-4.0.0-Windows-x64-preview"
           & "$Root/Install.ps1"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & "$Root/Install.ps1"
@@ -79,7 +79,7 @@ jobs:
             build/**/*.log
   mac-regression:
     if: ${{ !contains(github.event.head_commit.message, '[runtime-only]') }}
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -91,6 +91,16 @@ jobs:
           cmake --build build --target VoxGarden_VST3 VoxGardenCheck --parallel 3
       - name: Native regression checks
         run: build/VoxGardenCheck_artefacts/Release/VoxGardenCheck build/VoxGarden_artefacts/Release/VST3/VoxGarden.vst3
+      - name: Configure Apple Silicon artifact
+        run: cmake -S . -B build-arm64 -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64
+      - name: Build Apple Silicon plugins and standalone
+        run: cmake --build build-arm64 --target VoxGarden_VST3 VoxGarden_AU VoxGarden_Standalone --parallel 3
+      - name: Package Apple Silicon outputs
+        run: ditto -c -k --sequesterRsrc --keepParent build-arm64/VoxGarden_artefacts/Release VoxGarden-macOS-arm64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VoxGarden-macOS-arm64
+          path: VoxGarden-macOS-arm64.zip
   runtime-diagnostics:
     if: contains(github.event.head_commit.message, '[runtime-only]')
     runs-on: windows-2022

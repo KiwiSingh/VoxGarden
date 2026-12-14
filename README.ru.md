@@ -2,7 +2,7 @@
 
 [English](README.md) · [हिन्दी](README.hi.md) · [Deutsch](README.de.md) · [Nederlands](README.nl.md) · **Русский**
 
-Хоровой вокальный эффект от **Kiwi Singh** с привязкой к тональности, естественным бэк-вокалом, творческим преобразованием голосов и локальным ИИ-рендером. **Версия 3.0.0 — Amphi** · macOS на Apple Silicon · VST3 и standalone.
+Хоровой вокальный эффект от **Kiwi Singh** с привязкой к тональности, естественным бэк-вокалом, творческим преобразованием голосов и локальным ИИ-рендером. **Версия 4.0.0 — Rebjörn** · macOS на Apple Silicon · VST3 и standalone.
 
 ## Windows preview
 

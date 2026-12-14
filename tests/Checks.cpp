@@ -28,6 +28,56 @@ int main(int argc,char** argv) {
         auto result=renderVocal(input,output,settings,progress,[]{return false;},singers);std::cout<<result<<std::endl;check(progress.load()==1,"AI singers pass through native mixing and stem export");return failures?1:0;
     }
     {
+        std::array<std::vector<float>,4> renders;
+        std::array<float,4> rms{},peaks{};
+        constexpr double sr=48000.0;constexpr int block=512,blocks=64;
+        for(int machine=0;machine<4;++machine){
+            VoxGardenProcessor processor;processor.prepareToPlay(sr,block);
+            processor.setValue("headMode",1);processor.setValue("headMachine",(float)machine);
+            processor.setValue("headMood",2);processor.setValue("headMix",.88f);
+            processor.setValue("headClarity",.72f);processor.setValue("headResponse",.68f);
+            juce::AudioBuffer<float> audio(2,block);juce::MidiBuffer midi;double phase=0;
+            renders[(size_t)machine].reserve((size_t)block*blocks);
+            double energy=0;float peak=0;bool finite=true;
+            for(int b=0;b<blocks;++b){
+                for(int i=0;i<block;++i){float vocal=.31f*(float)(std::sin(phase)+.32*std::sin(2*phase)+.13*std::sin(3*phase));phase+=juce::MathConstants<double>::twoPi*145.0/sr;
+                    audio.setSample(0,i,vocal);audio.setSample(1,i,vocal);}
+                processor.processBlock(audio,midi);
+                for(int i=0;i<block;++i){float sample=audio.getSample(0,i);finite&=std::isfinite(sample);peak=std::max(peak,std::abs(sample));energy+=(double)sample*sample;renders[(size_t)machine].push_back(sample);}
+            }
+            rms[(size_t)machine]=(float)std::sqrt(energy/(block*blocks));peaks[(size_t)machine]=peak;
+            check(finite&&rms[(size_t)machine]>1e-5f&&peak<.999f,"Talking Head machine renders finite vocal audio below full-scale clipping");
+        }
+        double delta=0,reference=0;for(size_t i=0;i<renders[2].size();++i){delta+=std::abs(renders[2][i]-renders[3][i]);reference+=std::abs(renders[2][i]);}
+        check(delta/std::max(1e-9,reference)>.12,"Tuned and Harmony produce materially different outputs from the same vocal");
+        VoxGardenProcessor choir;choir.prepareToPlay(sr,block);juce::AudioBuffer<float> choirAudio(2,block);juce::MidiBuffer choirMidi;double choirPhase=0;std::vector<float> choirRender;choirRender.reserve((size_t)block*blocks);
+        for(int b=0;b<blocks;++b){for(int i=0;i<block;++i){float vocal=.31f*(float)(std::sin(choirPhase)+.32*std::sin(2*choirPhase)+.13*std::sin(3*choirPhase));choirPhase+=juce::MathConstants<double>::twoPi*145.0/sr;choirAudio.setSample(0,i,vocal);choirAudio.setSample(1,i,vocal);}
+            choir.processBlock(choirAudio,choirMidi);for(int i=0;i<block;++i)choirRender.push_back(choirAudio.getSample(0,i));}
+        double tunedChoirDelta=0,harmonyChoirDelta=0,choirReference=0;for(size_t i=0;i<choirRender.size();++i){tunedChoirDelta+=std::abs(renders[2][i]-choirRender[i]);harmonyChoirDelta+=std::abs(renders[3][i]-choirRender[i]);choirReference+=std::abs(choirRender[i]);}
+        check(tunedChoirDelta/std::max(1e-9,choirReference)>.20,"Tuned uses a distinct robotic carrier path instead of choir shifters");
+        check(harmonyChoirDelta/std::max(1e-9,choirReference)>.20,"Harmony uses a formant-shaped chord carrier instead of choir shifters");
+        auto renderControls=[](int machine,float clarity,float response){
+            VoxGardenProcessor processor;constexpr int testBlock=256,testBlocks=48;constexpr double rate=48000.;
+            processor.prepareToPlay(rate,testBlock);processor.setValue("headMode",1);processor.setValue("headMachine",(float)machine);
+            processor.setValue("headMix",.88f);processor.setValue("headMood",0);processor.setValue("headClarity",clarity);processor.setValue("headResponse",response);
+            juce::AudioBuffer<float> audio(2,testBlock);juce::MidiBuffer midi;std::vector<float> result;result.reserve((size_t)testBlock*testBlocks);double phase=0;
+            for(int b=0;b<testBlocks;++b){
+                for(int i=0;i<testBlock;++i){const int absolute=b*testBlock+i;const float gate=(absolute%7200)<3600?.8f:.12f;
+                    const float vocal=.22f*gate*(float)(std::sin(phase)+.24*std::sin(2*phase)+.12*std::sin(3*phase)+.16*std::sin(27*phase));
+                    phase+=juce::MathConstants<double>::twoPi*145./rate;audio.setSample(0,i,vocal);audio.setSample(1,i,vocal);}
+                processor.processBlock(audio,midi);for(int i=0;i<testBlock;++i)result.push_back(audio.getSample(0,i));
+            }return result;
+        };
+        for(int machine=0;machine<4;++machine){
+            auto clarityLow=renderControls(machine,0.f,.58f),clarityHigh=renderControls(machine,1.f,.58f);
+            auto responseFast=renderControls(machine,.58f,0.f),responseSmooth=renderControls(machine,.58f,1.f);
+            double clarityDelta=0,responseDelta=0,referenceLevel=0;
+            for(size_t i=0;i<clarityLow.size();++i){clarityDelta+=std::abs(clarityHigh[i]-clarityLow[i]);responseDelta+=std::abs(responseFast[i]-responseSmooth[i]);referenceLevel+=std::abs(clarityLow[i]);}
+            check(clarityDelta/std::max(1e-9,referenceLevel)>.02,"Clarity audibly changes every Talking Head machine");
+            check(responseDelta/std::max(1e-9,referenceLevel)>.01,"Envelope response audibly changes every Talking Head machine");
+        }
+    }
+    {
         vg::Score notes;check(vg::parseScore(juce::String::fromUTF8("0\t0.5\t62\tसा\n0.75\t0.4\t60\tら"),notes).isEmpty()&&notes.size()==2&&notes[0].syllable==juce::String::fromUTF8("सा"),"Score preserves Unicode syllables, exact pitches and rests");
         check(vg::parseScore("0\t2\t62\tla\n0.5\t1\t60\tla",notes).isEmpty()&&notes.size()==2&&notes[0].duration==2,"Overlapping score notes preserve both durations");
         {vg::Score chords{{1,.5,67,"la"},{0,2,60,"la"},{0,1,64,"la"}};check(vg::assignScoreSyllables(chords,{"Hello","choir"})&&chords[0].syllable=="choir"&&chords[1].syllable=="Hello"&&chords[2].syllable=="Hello","One lyric per chord maps by onset while preserving table order");}
@@ -79,12 +129,12 @@ int main(int argc,char** argv) {
             check(drags==1&&copy&&source&&payload==file.getFullPathName()&&clicks==0&&file.loadFileAsString()=="dry source unchanged","Dry transfer sends the original WAV as one native copy drag without a click or render");
             button.setFile({});button.mouseDown(event({2,2}));button.mouseDrag(event({20,2}));check(!button.isEnabled()&&drags==1,"Dry transfer is disabled without an available dry take");file.deleteFile();
         }
-        VoxGardenProcessor p;p.themeAccent=3;{const juce::ScopedLock lock(p.scoreLock);p.scoreDraft=juce::String::fromUTF8("0\t1\t60\tनमस्ते");p.scoreLanguage=1;p.scoreChordMode=2;}juce::MemoryBlock state;p.getStateInformation(state);p.themeAccent=0;p.scoreDraft={};p.setStateInformation(state.getData(),(int)state.getSize());check(p.themeAccent==3&&p.scoreLanguage==1&&p.scoreChordMode==2&&p.scoreDraft.contains(juce::String::fromUTF8("नमस्ते")),"Host state restores accent, multilingual score and lyric language");
+        VoxGardenProcessor p;p.themeAccent=3;{const juce::ScopedLock lock(p.scoreLock);p.scoreDraft=juce::String::fromUTF8("0\t1\t60\tनमस्ते");p.scoreLanguage=1;p.scoreChordMode=2;}juce::MemoryBlock state;p.getStateInformation(state);p.themeAccent=0;p.scoreDraft={};p.setStateInformation(state.getData(),(int)state.getSize());check(p.themeAccent==0&&p.scoreLanguage==1&&p.scoreChordMode==2&&p.scoreDraft.contains(juce::String::fromUTF8("नमस्ते")),"Host state restores multilingual score and lyric language without changing the global theme");
     }
     {
         auto folder=juce::File::getSpecialLocation(juce::File::tempDirectory).getNonexistentChildFile("VoxGarden appearance","",false);folder.createDirectory();auto file=folder.getChildFile("Appearance.json");
         VoxGardenProcessor first(file);check(first.setAppearance(1,false),"User theme preference saves atomically");VoxGardenProcessor second(file);check(second.themeAccent==1&&!second.darkMode,"Fresh instance inherits Rose and light mode from disk");
-        second.themeAccent=2;second.darkMode=true;juce::MemoryBlock old;second.getStateInformation(old);first.setStateInformation(old.getData(),(int)old.getSize());VoxGardenProcessor third(file);check(first.themeAccent==2&&first.darkMode&&third.themeAccent==1&&!third.darkMode,"Project appearance restores without overwriting the global default");
+        second.themeAccent=2;second.darkMode=true;juce::MemoryBlock old;second.getStateInformation(old);first.setStateInformation(old.getData(),(int)old.getSize());VoxGardenProcessor third(file);check(first.themeAccent==1&&!first.darkMode&&third.themeAccent==1&&!third.darkMode,"Host project state leaves the global theme preference unchanged");
         file.replaceWithText("broken json");auto fallback=vg::loadAppearance(file);check(fallback.accent==0&&fallback.dark,"Corrupt appearance preferences safely use defaults");folder.deleteRecursively();
         VoxGardenProcessor ensemble;ensemble.applyPreset(62);auto sound=ensemble.settings();check(sound.count==24&&sound.space>.7f&&sound.weird==0&&sound.voice[23].delay!=sound.voice[0].delay,"Abbey Ensemble 24 selects a varied, spacious 24-voice choir");
         ensemble.setValue("v24_mute",1);juce::MemoryBlock full;ensemble.getStateInformation(full);ensemble.setChoirSize(3);ensemble.setStateInformation(full.getData(),(int)full.getSize());check(ensemble.settings().count==24&&ensemble.settings().voice[23].mute,"All 24 voices and audition controls restore through host state");
@@ -216,7 +266,7 @@ int main(int argc,char** argv) {
         for(int i=0;i<38;++i){processor.applyPreset(i);auto v=processor.settings();presetsOk &= v.root==9 && v.scale==1 && v.count>=1 && v.count<=8;}
         check(presetsOk,"All 38 presets preserve song key/scale and valid choir sizes");
         processor.darkMode=false;juce::MemoryBlock data;processor.getStateInformation(data);processor.darkMode=true;processor.setStateInformation(data.getData(),(int)data.getSize());
-        check(!processor.darkMode.load(),"Theme preference restores from host state without adding sound parameters");processor.darkMode=true;
+        check(processor.darkMode.load(),"Global theme preference is not overwritten by host project state");processor.darkMode=true;
     }
     {
         VoxGardenProcessor audition;audition.applyPreset(6);audition.setValue("voiceCount",3);audition.setValue("v1_mute",1);audition.setValue("v2_solo",1);
@@ -292,7 +342,7 @@ int main(int argc,char** argv) {
     }
     if(argc>1){juce::AudioPluginFormatManager manager;manager.addDefaultFormats();juce::OwnedArray<juce::PluginDescription> found;auto path=juce::String(argv[1]);for(auto* format:manager.getFormats())format->findAllTypesForFile(found,path);
         check(found.size()>0,"Built plugin scans through host API");
-        if(found.size()){juce::String error;auto instance=manager.createPluginInstance(*found[0],48000,256,error);check(instance!=nullptr,"Built plugin instantiates through host API");if(!instance)std::cout<<"Host error: "<<error<<std::endl;if(instance){instance->prepareToPlay(48000,256);juce::AudioBuffer<float> io(2,256);io.clear();instance->processBlock(io,midi);std::cout<<"Host parameter count: "<<instance->getParameters().size()<<" (includes wrapper bypass)\n";check(instance->getParameters().size()==189,"Host exposes 188 sound parameters plus wrapper bypass");juce::MemoryBlock chunk;instance->getStateInformation(chunk);instance->setStateInformation(chunk.getData(),(int)chunk.getSize());check(chunk.getSize()>0,"Host state chunk round trip");instance->releaseResources();}}}
+        if(found.size()){juce::String error;auto instance=manager.createPluginInstance(*found[0],48000,256,error);check(instance!=nullptr,"Built plugin instantiates through host API");if(!instance)std::cout<<"Host error: "<<error<<std::endl;if(instance){instance->prepareToPlay(48000,256);juce::AudioBuffer<float> io(2,256);io.clear();instance->processBlock(io,midi);std::cout<<"Host parameter count: "<<instance->getParameters().size()<<" (includes wrapper bypass)\n";check(instance->getParameters().size()==195,"Host exposes 194 sound parameters plus wrapper bypass");juce::MemoryBlock chunk;instance->getStateInformation(chunk);instance->setStateInformation(chunk.getData(),(int)chunk.getSize());check(chunk.getSize()>0,"Host state chunk round trip");instance->releaseResources();}}}
     if(argc>2) {
         processor.applyPreset(46);
         auto folder=juce::File(juce::String(argv[2]));folder.createDirectory();
@@ -313,7 +363,7 @@ int main(int argc,char** argv) {
         lightOut.reset();editor.reset();processor.language=0;processor.setValue("raga",1);editor.reset(processor.createEditor());
         auto* picker=dynamic_cast<juce::ComboBox*>(editor->findChildWithID("languageChoice"));auto* ragaPicker=dynamic_cast<juce::ComboBox*>(editor->findChildWithID("ragaChoice"));auto* sounds=dynamic_cast<juce::ComboBox*>(editor->findChildWithID("presets"));
         if(auto* bank=dynamic_cast<juce::ComboBox*>(editor->findChildWithID("voiceBank"))){bank->setSelectedId(3,juce::sendNotificationSync);auto* last=editor->findChildWithID("v24_mute");auto* first=editor->findChildWithID("v1_mute");check(last&&first&&last->isVisible()&&!first->isVisible(),"Third voice bank exposes voice 24 controls and hides the first bank");bank->setSelectedId(1,juce::sendNotificationSync);}
-        bool menu=sounds&&sounds->getNumItems()==77;
+        bool menu=sounds&&sounds->getNumItems()==85;
         if(menu){sounds->setSelectedId(60,juce::sendNotificationSync);menu=processor.settings().raga==6&&processor.settings().aiCast==2;sounds->setSelectedId(47,juce::sendNotificationSync);menu &= processor.settings().raga==1&&processor.settings().aiCast==1;}
         check(menu,"Nested raga preset menus expose all 77 sounds and select the correct voice casts");
         bool switched=picker&&ragaPicker;

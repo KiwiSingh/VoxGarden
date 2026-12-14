@@ -3,7 +3,7 @@
 #include <array>
 namespace vg {
 inline constexpr std::array<const char*,5> languageNames{"English","हिन्दी","Deutsch","Nederlands","Русский"};
-inline const std::array<std::array<const char*,5>,302> translations{{
+inline const std::array<std::array<const char*,5>,317> translations{{
     {"Reference voices for AI printing. DSP preview uses voicing and formant colour. New character presets set both. No input voice classification is performed.","AI रेंडर के संदर्भ स्वर। DSP में स्वर-विन्यास व रंग बदलते हैं। इनपुट की पहचान नहीं की जाती।","Referenzstimmen für KI-Rendern. DSP nutzt Voicings und Formanten. Keine Klassifizierung der Eingangsstimme.","Referentiestemmen voor AI-renderen. DSP gebruikt stemvoering en formanten. De invoerstem wordt niet geclassificeerd.","Референсы для ИИ-рендера. DSP меняет ноты и форманты. Входной голос не классифицируется."},
     {"Import a melody, align syllables, then render. Neural speech is retimed to your score; this is an experimental singing voice.","धुन आयात करें, अक्षरांश मिलाएँ और रेंडर करें। न्यूरल बोली का समय व सुर बदले जाते हैं; यह प्रयोगात्मक गायन है।","Melodie importieren, Silben zuweisen, rendern. Neuronale Sprache wird an die Noten angepasst; experimentelle Gesangsstimme.","Importeer een melodie, lijn lettergrepen uit en render. Neurale spraak wordt aan de noten aangepast; experimentele zangstem.","Импортируйте мелодию, назначьте слоги и создайте вокал. Нейронная речь подгоняется под ноты; это экспериментальное пение."},
     {"Import a monophonic melody or edit the example. This first voice is a synthetic vocoder, not a natural AI singer.","एक स्वर वाली धुन आयात करें या उदाहरण बदलें। यह पहला स्वर कृत्रिम वोकोडर है, प्राकृतिक AI गायक नहीं।","Einstimmige Melodie importieren oder Beispiel bearbeiten. Die erste Stimme ist ein synthetischer Vocoder, kein natürlicher KI-Gesang.","Importeer een eenstemmige melodie of bewerk het voorbeeld. De eerste stem is een synthetische vocoder, geen natuurlijke AI-zanger.","Импортируйте одноголосную мелодию или измените пример. Первый голос — синтетический вокодер, а не естественный ИИ-певец."},
@@ -306,6 +306,21 @@ inline const std::array<std::array<const char*,5>,302> translations{{
     {"Off","बंद","Aus","Uit","Выкл."},
     {"L","बायाँ","L","L","Л"},
     {"R","दायाँ","R","R","П"},
+    {"Choir","कोरस","Chor","Koor","Хор"},
+    {"Talking Head","टॉकिंग हेड","Talking Head","Talking Head","Говорящая голова"},
+    {"Vocoder","वोकोडर","Vocoder","Vocoder","Вокодер"},
+    {"Talkbox","टॉकबॉक्स","Talkbox","Talkbox","Ток-бокс"},
+    {"Tuned","सुरबद्ध","Gestimmt","Gestemd","Настроенный"},
+    {"Harmony","हार्मनी","Harmonie","Harmonie","Гармония"},
+    {"Classic","क्लासिक","Klassisch","Klassiek","Классический"},
+    {"Warm","गर्म","Warm","Warm","Тёплый"},
+    {"Bright","चमकीला","Hell","Helder","Яркий"},
+    {"Dark","गहरा","Dunkel","Donker","Тёмный"},
+    {"Machine","मशीन","Maschine","Machine","Машина"},
+    {"Mood","मूड","Klangfarbe","Klankkleur","Тембр"},
+    {"Blend","मिश्रण","Mischung","Mix","Смешивание"},
+    {"Choose VoxGarden's choir or robotic vocal machines.","VoxGarden कोरस या रोबोटिक वोकल मशीनें चुनें।","Wähle VoxGarden-Chor oder robotische Gesangsmaschinen.","Kies VoxGarden-koor of robotische zangmachines.","Выберите хор VoxGarden или роботические вокальные машины."},
+    {"Balance the processed Talking Head sound with the dry vocal.","प्रोसेस्ड Talking Head ध्वनि और मूल स्वर का संतुलन करें।","Mische den Talking-Head-Effekt mit dem trockenen Gesang.","Meng het Talking Head-effect met de droge zang.","Смешайте обработанный звук Talking Head с сухим вокалом."},
 }};
 inline juce::String tr(int language,const juce::String& text){
     if(language<=0 || language>4 || text.isEmpty())return text;
