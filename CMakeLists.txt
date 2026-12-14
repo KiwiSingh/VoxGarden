@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(VoxGarden VERSION 3.0.0 LANGUAGES C CXX)
+project(VoxGarden VERSION 4.0.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 if(APPLE)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "")
