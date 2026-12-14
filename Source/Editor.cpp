@@ -106,8 +106,8 @@ VoxGardenEditor::VoxGardenEditor(VoxGardenProcessor& proc):AudioProcessorEditor(
     headMixLabel.setText("Blend",juce::dontSendNotification);headMixLabel.setFont(juce::FontOptions(10,juce::Font::bold));
     headClarityLabel.setText("Clarity",juce::dontSendNotification);headClarityLabel.setFont(juce::FontOptions(10,juce::Font::bold));
     headResponseLabel.setText("Envelope response",juce::dontSendNotification);headResponseLabel.setFont(juce::FontOptions(10,juce::Font::bold));
-    headClarity.setSliderStyle(juce::Slider::LinearHorizontal);headClarity.setTextBoxStyle(juce::Slider::TextBoxRight,false,34,18);headClarity.setTooltip("Adds a controlled consonant and upper-presence layer to the robotic voice.");
-    headResponse.setSliderStyle(juce::Slider::LinearHorizontal);headResponse.setTextBoxStyle(juce::Slider::TextBoxRight,false,34,18);headResponse.setTooltip("Controls envelope attack/release and tuning movement from fast to smooth.");
+    headClarity.setSliderStyle(juce::Slider::LinearHorizontal);headClarity.setTextBoxStyle(juce::Slider::TextBoxRight,false,50,18);headClarity.setTooltip("Adds a controlled consonant and upper-presence layer to the robotic voice.");
+    headResponse.setSliderStyle(juce::Slider::LinearHorizontal);headResponse.setTextBoxStyle(juce::Slider::TextBoxRight,false,50,18);headResponse.setTooltip("Controls envelope attack/release and tuning movement from fast to smooth.");
     headMix.setSliderStyle(juce::Slider::LinearHorizontal);headMix.setTextBoxStyle(juce::Slider::TextBoxRight,false,38,20);
     headMix.setTooltip("Balance the processed Talking Head sound with the dry vocal.");
     presets.addItem("Natural backing",1);presets.addItem("Unison ensemble",2);presets.addItem("Chapel",3);
@@ -183,7 +183,7 @@ void VoxGardenEditor::paint(juce::Graphics& g){ VG_PALETTE
     g.setGradientFill(juce::ColourGradient(paper,0,0,palette.background,1100,930,false));g.fillAll();
     // Small botanical mark; drawn natively so it stays crisp on Retina displays.
     g.setColour(juce::Colour(0xff294f46));g.fillRoundedRectangle(24,23,47,47,14);g.setColour(juce::Colour(0xffd4dfbe));juce::Path stem;stem.startNewSubPath(47,61);stem.quadraticTo(42,42,57,31);g.strokePath(stem,juce::PathStrokeType(1.5f));g.fillEllipse(34,35,11,19);g.fillEllipse(49,31,10,16);
-    caption(g,t("KIWI SINGH  /  VOXGARDEN 4.0.0 / REBJÖRN"),83,76,300,muted);caption(g,t("START WITH A SOUND"),768,17,320,muted);caption(g,t("AI VOICE CAST"),768,78,100,muted);
+    g.setColour(muted);g.setFont(juce::FontOptions(10.5f));g.drawText(juce::String::fromUTF8("KIWI SINGH  /  VOXGARDEN 4.0.0  /  Rebjörn"),83,76,470,16,juce::Justification::centredLeft);caption(g,t("START WITH A SOUND"),768,17,320,muted);caption(g,t("AI VOICE CAST"),768,78,100,muted);
     g.setColour(palette.panel);g.fillRoundedRectangle(20,130,1080,126,13);caption(g,t("ROOT"),36,138,105,muted);caption(g,t("SCALE"),147,138,170,muted);caption(g,t("HARMONY MODE"),345,138,190,muted);caption(g,t("CHOIR SIZE"),565,138,125,muted);
     caption(g,t("RAGA / NOTE SET"),36,195,300,muted);
     g.setColour(palette.panel);g.fillRoundedRectangle(505,273,595,215,16);
