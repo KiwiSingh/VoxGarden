@@ -240,7 +240,7 @@ int main(int argc,char** argv) {
         for(int i=0;i<38;++i){processor.applyPreset(i);auto v=processor.settings();presetsOk &= v.root==9 && v.scale==1 && v.count>=1 && v.count<=8;}
         check(presetsOk,"All 38 presets preserve song key/scale and valid choir sizes");
         processor.darkMode=false;juce::MemoryBlock data;processor.getStateInformation(data);processor.darkMode=true;processor.setStateInformation(data.getData(),(int)data.getSize());
-        check(!processor.darkMode.load(),"Theme preference restores from host state without adding sound parameters");processor.darkMode=true;
+        check(processor.darkMode.load(),"Global theme preference is not overwritten by host project state");processor.darkMode=true;
     }
     {
         VoxGardenProcessor audition;audition.applyPreset(6);audition.setValue("voiceCount",3);audition.setValue("v1_mute",1);audition.setValue("v2_solo",1);
@@ -316,7 +316,7 @@ int main(int argc,char** argv) {
     }
     if(argc>1){juce::AudioPluginFormatManager manager;manager.addDefaultFormats();juce::OwnedArray<juce::PluginDescription> found;auto path=juce::String(argv[1]);for(auto* format:manager.getFormats())format->findAllTypesForFile(found,path);
         check(found.size()>0,"Built plugin scans through host API");
-        if(found.size()){juce::String error;auto instance=manager.createPluginInstance(*found[0],48000,256,error);check(instance!=nullptr,"Built plugin instantiates through host API");if(!instance)std::cout<<"Host error: "<<error<<std::endl;if(instance){instance->prepareToPlay(48000,256);juce::AudioBuffer<float> io(2,256);io.clear();instance->processBlock(io,midi);std::cout<<"Host parameter count: "<<instance->getParameters().size()<<" (includes wrapper bypass)\n";check(instance->getParameters().size()==193,"Host exposes 192 sound parameters plus wrapper bypass");juce::MemoryBlock chunk;instance->getStateInformation(chunk);instance->setStateInformation(chunk.getData(),(int)chunk.getSize());check(chunk.getSize()>0,"Host state chunk round trip");instance->releaseResources();}}}
+        if(found.size()){juce::String error;auto instance=manager.createPluginInstance(*found[0],48000,256,error);check(instance!=nullptr,"Built plugin instantiates through host API");if(!instance)std::cout<<"Host error: "<<error<<std::endl;if(instance){instance->prepareToPlay(48000,256);juce::AudioBuffer<float> io(2,256);io.clear();instance->processBlock(io,midi);std::cout<<"Host parameter count: "<<instance->getParameters().size()<<" (includes wrapper bypass)\n";check(instance->getParameters().size()==195,"Host exposes 194 sound parameters plus wrapper bypass");juce::MemoryBlock chunk;instance->getStateInformation(chunk);instance->setStateInformation(chunk.getData(),(int)chunk.getSize());check(chunk.getSize()>0,"Host state chunk round trip");instance->releaseResources();}}}
     if(argc>2) {
         processor.applyPreset(46);
         auto folder=juce::File(juce::String(argv[2]));folder.createDirectory();
