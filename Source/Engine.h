@@ -183,19 +183,18 @@ public:
                 const float target=juce::jlimit(0.f,1.f,(ratio-.20f)*4.5f);
                 noiseUnvoiced+=.015f*(target-noiseUnvoiced);
                 if(s.headMachine==0)wetBlock[(size_t)i]=.72f*std::tanh(wet*4.f)+clarityWet;
-                else if(s.headMachine>=2){
-                    const float robotic=machine==2?.82f:machine==3?.68f:0.f;
-                    const float natural=machine==3?.24f:0.f;
-                    wetBlock[(size_t)i]=robotic*std::tanh(wet*4.5f)+natural*vocal[start+i]+clarityWet;
-                }else tbCarrier[(size_t)i]=carrier+noiseSource*noiseUnvoiced*.24f;
+                else tbCarrier[(size_t)i]=carrier+noiseSource*noiseUnvoiced*.24f;
             }
-            if(s.headMachine==1)talkbox.process(tbMod.data(),tbCarrier.data(),tbL.data(),tbR.data(),n);
+            if(s.headMachine>0)talkbox.process(tbMod.data(),tbCarrier.data(),tbL.data(),tbR.data(),n);
             for(int i=0;i<n;++i){
                 const size_t delayIndex=dryPos;
                 const float inL=left[start+i],inR=right[start+i],dryL=dryLeft[delayIndex],dryR=dryRight[delayIndex];
                 dryLeft[delayIndex]=inL;dryRight[delayIndex]=inR;
-                float wet=s.headMachine==1?.72f*std::tanh(tbL[(size_t)i]*.9f)+clarityMixBlock[(size_t)i]:wetBlock[(size_t)i];
-                wet*=toneFor(1100.f,s.headMood,s.headMachine==1?1:0);
+                float wet=wetBlock[(size_t)i];
+                if(s.headMachine==1)wet=.72f*std::tanh(tbL[(size_t)i]*.9f)+clarityMixBlock[(size_t)i];
+                else if(s.headMachine==2)wet=.92f*std::tanh(tbL[(size_t)i]*1.22f)+clarityMixBlock[(size_t)i];
+                else if(s.headMachine==3)wet=.76f*std::tanh(tbL[(size_t)i]*.96f)+.20f*dryL+clarityMixBlock[(size_t)i];
+                wet*=toneFor(1100.f,s.headMood,s.headMachine>0?1:0);
                 wet=softLimit(wet);
                 const float delayedWet=wetDelay[delayIndex];wetDelay[delayIndex]=wet;
                 if(++dryPos>=dryLeft.size())dryPos=0;
