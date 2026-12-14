@@ -1,7 +1,7 @@
 param([string]$BuildDir='build',[string]$OutputDir='dist')
 $ErrorActionPreference='Stop'
 $Repo=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$Root=Join-Path $OutputDir 'VoxGarden-3.0.0-Windows-x64-preview'
+$Root=Join-Path $OutputDir 'VoxGarden-4.0.0-Windows-x64-preview'
 New-Item -ItemType Directory -Force "$Root/Plugins","$Root/Standalone","$Root/Source","$Root/Validation" | Out-Null
 Copy-Item "$BuildDir/VoxGarden_artefacts/Release/VST3/VoxGarden.vst3" "$Root/Plugins" -Recurse
 Copy-Item "$BuildDir/VoxGarden_artefacts/Release/Standalone/VoxGarden.exe" "$Root/Standalone"
