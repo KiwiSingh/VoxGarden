@@ -7,6 +7,7 @@ class VoxGardenProcessor final : public juce::AudioProcessor {
 public:
     explicit VoxGardenProcessor(juce::File preferences=vg::appearancePreferencesFile());
     bool setAppearance(int accent,bool dark);
+    void setAppearanceTransient(int accent,bool dark);
     void setChoirSize(int total);
     juce::AudioProcessorValueTreeState state;
     vg::Engine engine;
@@ -46,5 +47,5 @@ private:
     // Cache parameter pointers once. Never look up strings or allocate in processBlock.
     struct CachedVoice {std::atomic<float> *level,*pan,*formant,*delay,*degree,*mute,*solo;};
     std::array<CachedVoice,vg::voices> cachedVoice;
-    std::array<std::atomic<float>*,23> cached{};
+    std::array<std::atomic<float>*,25> cached{};
 };
