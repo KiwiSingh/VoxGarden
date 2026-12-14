@@ -254,33 +254,6 @@ public:
             double energy=0;for(int i=0;i<count;++i){const float monoInput=.5f*(left[i]+right[i]);energy+=(double)monoInput*monoInput;}
             inputLevel.store((float)std::sqrt(energy/count),std::memory_order_relaxed);
         }
-        if(false){ // Retained legacy choir renderer is unreachable; Talking Head machines share the dedicated vocal reactor below.
-            
-            Settings selected=s;selected.headMode=0;selected.mode=0;selected.headMachine=0;
-            selected.mix=s.headMachine==2?std::clamp(s.headMix,0.f,1.f):std::clamp(s.headMix,0.f,1.f)*.82f;selected.gain=s.gain;selected.correction=1;
-            selected.space=s.headMachine==2?.04f:.18f;selected.width=1;selected.formantLock=true;
-            selected.detune=s.headMachine==2?7.f:4.f;selected.vibrato=s.headMachine==2?5.f:2.5f;
-            if(s.headMood==1){selected.detune*=.55f;selected.vibrato*=.6f;}
-            else if(s.headMood==2){selected.detune*=1.25f;selected.vibrato*=1.25f;}
-            else if(s.headMood==3){selected.detune*=.7f;selected.vibrato*=.75f;}
-            selected.human=s.headMachine==2?.35f:19.f;selected.weird=s.headMachine==2?.12f:0.f;
-            selected.glide=s.headMachine==2?4.f+(1.f-s.headResponse)*58.f:34.f+(1.f-s.headResponse)*36.f;
-            for(auto& v:selected.voice){v.level=0;v.mute=false;v.solo=false;v.degree=0;v.pan=0;v.formant=0;v.delay=0;}
-            if(s.headMachine==2){
-                selected.count=7;selected.space=.06f;selected.width=.92f;selected.detune=1.2f;selected.vibrato=.7f;
-                const int degrees[7]{0,-3,-2,-1,1,2,3};
-                const float levels[7]{.62f,.28f,.24f,.22f,.22f,.24f,.28f};
-                const float pans[7]{0,-.76f,.76f,-.48f,.48f,-.64f,.64f};
-                for(int v=0;v<7;++v){auto& voice=selected.voice[(size_t)v];voice.degree=degrees[v];voice.level=levels[v];voice.pan=pans[v];voice.delay=(float)(v?1+v*1.4f:0);voice.formant=(v%2?-.45f:.45f)+(s.headMood==1?-.8f:s.headMood==2?1.1f:s.headMood==3?-1.25f:0.f)+(s.headClarity-.58f)*3.f;}
-            }else{
-                selected.mix=std::clamp(s.headMix,0.f,1.f)*.72f;selected.count=4;selected.space=.2f;selected.width=.98f;selected.detune=4.5f;selected.vibrato=2.6f;selected.human=23.f;
-                const int degrees[4]{2,4,6,8};
-                const float pans[4]{-.82f,.82f,-.38f,.38f};
-                const float levels[4]{.43f,.37f,.32f,.27f};
-                for(int v=0;v<4;++v){auto& voice=selected.voice[(size_t)v];voice.degree=degrees[v];voice.level=levels[v];voice.pan=pans[v];voice.delay=(float)(9+v*13);voice.formant=(v%2?1.6f:-1.6f)+(s.headMood==1?-1.f:s.headMood==2?1.5f:s.headMood==3?-2.f:0.f)+(s.headClarity-.58f)*3.f;}
-            }
-            process(left,right,count,selected,stems,voiceInputs,dryMonitor);return;
-        }
         std::array<bool,voices> audible{};for(int v=0;v<voices;++v)audible[(size_t)v]=voiceAudible(s,v);
         juce::Reverb::Parameters rp;rp.roomSize=.72f;rp.damping=.6f;rp.wetLevel=s.space*.32f;rp.dryLevel=1;rp.width=1;reverb.setParameters(rp);
         for(int start=0;start<count;start+=128) {
