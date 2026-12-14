@@ -2,7 +2,7 @@
 
 [English](README.md) · [हिन्दी](README.hi.md) · [Deutsch](README.de.md) · **Nederlands** · [Русский](README.ru.md)
 
-Een toonsoortbewust zangkooreffect van **Kiwi Singh**, met natuurlijke achtergrondzang, speelse stemtransformaties en optioneel lokaal AI-renderen. **Versie 3.0.0 — Amphi** · Apple Silicon-macOS · VST3 + standalone.
+Een toonsoortbewust zangkooreffect van **Kiwi Singh**, met natuurlijke achtergrondzang, speelse stemtransformaties en optioneel lokaal AI-renderen. **Versie 4.0.0 — Rebjörn** · Apple Silicon-macOS · VST3 + standalone.
 
 ## Windows preview
 
