@@ -95,10 +95,10 @@ class TalkingHeadDSP {
     uint32_t randomState=0x9e3779b9u;
     static float noteHz(float note){return 440.f*std::pow(2.f,(note-69.f)/12.f);}
     static float softLimit(float x){
-        const float a=std::abs(x),knee=.92f,span=1.f-knee;
+        const float a=std::abs(x),knee=.78f,span=.90f-knee;
         if(a<=knee)return x;
         const float limited=knee+span*(1.f-std::exp(-(a-knee)/span));
-        return std::copysign(std::min(limited,1.f),x);
+        return std::copysign(std::min(limited,.90f),x);
     }
     static float polyBlep(float p,float dt){
         if(p<dt){float x=p/dt;return x+x-x*x-1.f;}
@@ -152,9 +152,13 @@ public:
                 const float clarityCoeff=clarityMagnitude>clarityEnvelope?attack:release;
                 clarityEnvelope=clarityCoeff*clarityEnvelope+(1.f-clarityCoeff)*clarityMagnitude;
                 const float clarityGate=std::clamp(clarityEnvelope*9.f,0.f,1.f);
-                const float clarityWet=clarityBlock[(size_t)i]*clarity*(.12f+.88f*clarityGate)*.2f;clarityMixBlock[(size_t)i]=clarityWet;const int used=std::max(1,notes);
+                const float clarityWet=clarityBlock[(size_t)i]*clarity*(.08f+.92f*clarityGate)*.62f;clarityMixBlock[(size_t)i]=clarityWet;
+                const int machine=s.headMachine;
+                const int used=notes>0&&machine<2?notes:(machine==2?3:machine==3?4:1);
                 for(int k=0;k<used;++k){
-                    const float note=notes>0?(float)s.midi[(size_t)k]:(float)nearest(noteBase,s.root,s.scale);
+                    float note=notes>0&&machine<2?(float)s.midi[(size_t)k]:(float)nearest(noteBase,s.root,s.scale);
+                    if(machine==2){constexpr int octaveOffsets[3]{-12,0,12};note+=octaveOffsets[k];}
+                    else if(machine==3){constexpr int chordDegrees[4]{0,2,4,6};note=(float)degreeNote(note,chordDegrees[k],s.root,s.scale);}
                     const float hz=std::clamp(noteHz(note),20.f,(float)sampleRate*.42f),dt=hz/(float)sampleRate;
                     const size_t pi=(size_t)k;phase[pi]+=(double)dt;phase[pi]-=std::floor(phase[pi]);
                     const float p=(float)phase[pi],saw=2.f*p-1.f-polyBlep(p,dt);
@@ -168,7 +172,7 @@ public:
                     const float mod=modFilter[bi].process(vocal[start+i]);
                     const float level=std::abs(mod);float& env=envelope[bi];const float c=level>env?attack:release;env=c*env+(1.f-c)*level;
                     if(centres[bi]>2600.f)high+=env;else if(centres[bi]<1400.f)low+=env;
-                    if(s.headMachine==0){
+                    if(s.headMachine==0||s.headMachine>=2){
                         const float car=carrierFilter[bi].process(carrier),nz=noiseFilter[bi].process(noiseSource);
                         const float noiseMix=centres[bi]>2600.f?noiseUnvoiced*(.08f+.92f*clarity):0.f;
                         wet+=(car*(1.f-noiseMix)+nz*noiseMix)*env*toneFor(centres[bi],s.headMood,0);
@@ -177,15 +181,19 @@ public:
                 const float ratio=high/(high+low+1e-8f);
                 const float target=juce::jlimit(0.f,1.f,(ratio-.20f)*4.5f);
                 noiseUnvoiced+=.015f*(target-noiseUnvoiced);
-                if(s.headMachine==0)wetBlock[(size_t)i]=std::tanh(wet*12.f)+clarityWet;
-                else tbCarrier[(size_t)i]=carrier+noiseSource*noiseUnvoiced*.24f;
+                if(s.headMachine==0)wetBlock[(size_t)i]=.72f*std::tanh(wet*4.f)+clarityWet;
+                else if(s.headMachine>=2){
+                    const float robotic=machine==2?.82f:machine==3?.68f:0.f;
+                    const float natural=machine==3?.24f:0.f;
+                    wetBlock[(size_t)i]=robotic*std::tanh(wet*4.5f)+natural*vocal[start+i]+clarityWet;
+                }else tbCarrier[(size_t)i]=carrier+noiseSource*noiseUnvoiced*.24f;
             }
             if(s.headMachine==1)talkbox.process(tbMod.data(),tbCarrier.data(),tbL.data(),tbR.data(),n);
             for(int i=0;i<n;++i){
                 const size_t delayIndex=dryPos;
                 const float inL=left[start+i],inR=right[start+i],dryL=dryLeft[delayIndex],dryR=dryRight[delayIndex];
                 dryLeft[delayIndex]=inL;dryRight[delayIndex]=inR;
-                float wet=s.headMachine==1?std::tanh(tbL[(size_t)i]*1.65f)+clarityMixBlock[(size_t)i]:wetBlock[(size_t)i];
+                float wet=s.headMachine==1?.72f*std::tanh(tbL[(size_t)i]*.9f)+clarityMixBlock[(size_t)i]:wetBlock[(size_t)i];
                 wet*=toneFor(1100.f,s.headMood,s.headMachine==1?1:0);
                 const float delayedWet=wetDelay[delayIndex];wetDelay[delayIndex]=wet;
                 if(++dryPos>=dryLeft.size())dryPos=0;
@@ -246,7 +254,8 @@ public:
             double energy=0;for(int i=0;i<count;++i){const float monoInput=.5f*(left[i]+right[i]);energy+=(double)monoInput*monoInput;}
             inputLevel.store((float)std::sqrt(energy/count),std::memory_order_relaxed);
         }
-        if(s.headMode==1 && s.headMachine>=2){
+        if(false){ // Retained legacy choir renderer is unreachable; Talking Head machines share the dedicated vocal reactor below.
+            
             Settings selected=s;selected.headMode=0;selected.mode=0;selected.headMachine=0;
             selected.mix=s.headMachine==2?std::clamp(s.headMix,0.f,1.f):std::clamp(s.headMix,0.f,1.f)*.82f;selected.gain=s.gain;selected.correction=1;
             selected.space=s.headMachine==2?.04f:.18f;selected.width=1;selected.formantLock=true;
@@ -278,7 +287,7 @@ public:
             int n=std::min(128,count-start);
             for(int i=0;i<n;++i) {mono[(size_t)i]=.5f*(left[start+i]+right[start+i]);pitch.push(mono[(size_t)i]);}
             detectedNote.store(pitch.note,std::memory_order_relaxed);pitchConfidence.store(pitch.confidence,std::memory_order_relaxed);
-            if(s.headMode==1 && s.headMachine<2){talking.process(mono.data(),left+start,right+start,n,s,pitch.note,pitch.voiced,dryMonitor,stems,start);continue;}
+            if(s.headMode==1){talking.process(mono.data(),left+start,right+start,n,s,pitch.note,pitch.voiced,dryMonitor,stems,start);continue;}
             for(int v=0;v<voices;++v) {
                 bool needed=v<s.count||smoothLevel[(size_t)v]>1e-5f;
                 if(!needed){shifted[(size_t)v].fill(0);if(running[(size_t)v]){shifters[(size_t)v].reset();std::fill(delay[(size_t)v].begin(),delay[(size_t)v].end(),0.f);running[(size_t)v]=false;}continue;}
