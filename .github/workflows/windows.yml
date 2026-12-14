@@ -2,7 +2,7 @@ name: Windows x64
 on:
   workflow_dispatch:
   push:
-    branches: [windows-port]
+    branches: [windows-port, feat/talking-head-mode]
 permissions:
   contents: read
 jobs:
