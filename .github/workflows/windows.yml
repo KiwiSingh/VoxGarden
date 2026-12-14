@@ -61,7 +61,7 @@ jobs:
       - name: Installer smoke test
         shell: pwsh
         run: |
-          $Root = "$pwd/dist/VoxGarden-3.0.0-Windows-x64-preview"
+          $Root = "$pwd/dist/VoxGarden-4.0.0-Windows-x64-preview"
           & "$Root/Install.ps1"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & "$Root/Install.ps1"
