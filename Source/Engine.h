@@ -151,8 +151,8 @@ public:
                 const float clarityMagnitude=std::abs(clarityBlock[(size_t)i]);
                 const float clarityCoeff=clarityMagnitude>clarityEnvelope?attack:release;
                 clarityEnvelope=clarityCoeff*clarityEnvelope+(1.f-clarityCoeff)*clarityMagnitude;
-                const float clarityGate=std::clamp(clarityEnvelope*9.f,0.f,1.f);
-                const float clarityWet=clarityBlock[(size_t)i]*clarity*(.08f+.92f*clarityGate)*.62f;clarityMixBlock[(size_t)i]=clarityWet;
+                const float clarityGate=std::clamp(clarityEnvelope*20.f,0.f,1.f);
+                const float clarityWet=clarityBlock[(size_t)i]*clarity*(.25f+.75f*clarityGate)*1.15f;clarityMixBlock[(size_t)i]=clarityWet;
                 const int machine=s.headMachine;
                 const int used=notes>0&&machine<2?notes:(machine==2?3:machine==3?4:1);
                 for(int k=0;k<used;++k){
@@ -175,7 +175,8 @@ public:
                     if(s.headMachine==0||s.headMachine>=2){
                         const float car=carrierFilter[bi].process(carrier),nz=noiseFilter[bi].process(noiseSource);
                         const float noiseMix=centres[bi]>2600.f?noiseUnvoiced*(.08f+.92f*clarity):0.f;
-                        wet+=(car*(1.f-noiseMix)+nz*noiseMix)*env*toneFor(centres[bi],s.headMood,0);
+                        const float clarityTilt=1.f+clarity*1.5f*juce::jlimit(0.f,1.f,(centres[bi]-1800.f)/4200.f);
+                        wet+=(car*(1.f-noiseMix)+nz*noiseMix)*env*toneFor(centres[bi],s.headMood,0)*clarityTilt;
                     }
                 }
                 const float ratio=high/(high+low+1e-8f);
@@ -195,6 +196,7 @@ public:
                 dryLeft[delayIndex]=inL;dryRight[delayIndex]=inR;
                 float wet=s.headMachine==1?.72f*std::tanh(tbL[(size_t)i]*.9f)+clarityMixBlock[(size_t)i]:wetBlock[(size_t)i];
                 wet*=toneFor(1100.f,s.headMood,s.headMachine==1?1:0);
+                wet=softLimit(wet);
                 const float delayedWet=wetDelay[delayIndex];wetDelay[delayIndex]=wet;
                 if(++dryPos>=dryLeft.size())dryPos=0;
                 mixSmooth+=.002f*(std::clamp(s.headMix,0.f,1.f)-mixSmooth);gainSmooth+=.002f*(s.gain-gainSmooth);
@@ -202,7 +204,7 @@ public:
                 const float outR=dryMonitor?dryR:(dryR*(1.f-mixSmooth)+delayedWet*mixSmooth)*gainSmooth;
                 left[start+i]=std::isfinite(out)?softLimit(out):0.f;
                 right[start+i]=std::isfinite(outR)?softLimit(outR):0.f;
-                if(stems){stems[0][stemOffset+start+i]=delayedWet*mixSmooth;stems[1][stemOffset+start+i]=delayedWet*mixSmooth;for(int v=1;v<voices;++v){stems[v*2][stemOffset+start+i]=0.f;stems[v*2+1][stemOffset+start+i]=0.f;}}
+                if(stems){stems[0][stemOffset+start+i]=softLimit(delayedWet*mixSmooth);stems[1][stemOffset+start+i]=softLimit(delayedWet*mixSmooth);for(int v=1;v<voices;++v){stems[v*2][stemOffset+start+i]=0.f;stems[v*2+1][stemOffset+start+i]=0.f;}}
             }
         }
     }
