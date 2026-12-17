@@ -2,17 +2,19 @@
 
 [English](README.md) · **हिन्दी** · [Deutsch](README.de.md) · [Nederlands](README.nl.md) · [Русский](README.ru.md)
 
-**Kiwi Singh** का स्वर-समूह आधारित गायन-कोरस प्लगइन: स्वाभाविक सहगान, मज़ेदार स्वर-रूपांतरण और वैकल्पिक स्थानीय AI रेंडर। **संस्करण 3.0.0 — Amphi** · Apple Silicon macOS · VST3 व स्टैंडअलोन।
+**Kiwi Singh** का स्वर-समूह आधारित गायन-कोरस प्लगइन: स्वाभाविक सहगान, मज़ेदार स्वर-रूपांतरण और वैकल्पिक स्थानीय AI रेंडर। **संस्करण 4.0.0 — ReBjörn** · macOS Apple Silicon · Windows x64 · VST3 व स्टैंडअलोन।
 
-## Windows preview
+## ReBjörn: Talking Head
 
-**Windows 10/11 x64 पूर्वावलोकन** अब उपलब्ध है: [Windows VST3 व स्टैंडअलोन डाउनलोड करें](https://github.com/KiwiSingh/VoxGarden/releases/tag/v3.0.0-windows-preview.1)। इसमें 24-स्वर DSP मंडली और प्लगइन में स्वर-गीत गायन है। DirectML उपलब्ध होने पर GPU, अन्यथा CPU चलता है। पुराना वैकल्पिक Seed-VC रूपांतरण अभी केवल macOS के लिए है। [Windows निर्देश व सीमाएँ (अंग्रेज़ी)](Windows/README.md)। macOS स्थिर रिलीज़ नहीं बदली है।
+**Talking Head** में Vocoder, Talkbox, Tuned और Harmony चुन सकते हैं। Vocoder स्वर फ़िल्टर बैंक से सिंथ की ध्वनि बनाता है। Talkbox स्वर का एनवेलप स्थानांतरित करता है। Tuned में ऑक्टेव परतों वाला कैरियर और Harmony में चार नोट का कॉर्ड कैरियर है। मूल स्वर और स्केल चुनें या Vocoder और Talkbox के लिए MIDI कॉर्ड बजाएँ। **Clarity** ऊँची स्वर आवृत्तियों को उभारता है और **Envelope response** अटैक व रिलीज़ बदलता है। **Blend** से मूल और प्रभाव वाली आवाज़ मिलती हैं। Talking Head खोलने पर Cyberpunk थीम सक्रिय होती है और इसे पूरे प्लगइन के लिए भी चुन सकते हैं। प्रीसेट मेन्यू में आठ शुरुआती ध्वनियाँ हैं।
+
+## macOS और Windows
+
+स्थिर [ReBjörn रिलीज़](https://github.com/KiwiSingh/VoxGarden/releases/tag/ReBj%C3%B6rn) Apple Silicon macOS और Windows x64 के लिए उपलब्ध है। दोनों में VST3 और स्टैंडअलोन हैं, macOS में AU भी है। Windows की स्वचालित जाँच सफल रही। DAW और वास्तविक GPU पर जाँच बाकी है। Windows बाइनरी हस्ताक्षरित नहीं हैं।
 
 ## 3.0 “Amphi” में नया: 24 स्वर और याद रहने वाली थीम
 
 VoxGarden 3.0 Amphi में **1–24 मंडली स्वर** हैं, तीन आठ-स्वर बैंकों में अलग म्यूट/सोलो व स्वर नियंत्रण के साथ। **ऐबी मंडली 24**, **चेम्बर मंडली 16** और **मखमली ऐबी 24** मूल DSP ध्वनियाँ हैं; Cymatics रिकॉर्डिंग या Abbey Road सैंपल नहीं। अप्रयुक्त स्वर पिच प्रोसेसिंग नहीं चलाते। अंतिम चुनी थीम व हल्का/डार्क रूप नए इंस्टेंस का डिफ़ॉल्ट बनते हैं; परियोजना अपनी थीम रखती है और डिफ़ॉल्ट नहीं बदलती। पुराने 2.0 पैरामीटर व आठ-स्वर ध्वनियाँ सुरक्षित हैं; नए नियंत्रण अंत में जोड़े गए हैं।
-
-![VoxGarden 3.0 Amphi — Abbey Ensemble 24](Media/VoxGarden-3.0-Amphi-abbey24.png)
 
 ### अर्धवृत्त मंच और शैली-आधारित ध्वनियाँ
 
@@ -22,20 +24,15 @@ Amphi में मूल **परिप्रेक्ष्य वाला �
 
 ## स्क्रीनशॉट
 
-![VoxGarden हिन्दी इंटरफ़ेस, डार्क थीम](Media/VoxGarden-3.0-Amphi-hi-rose.png)
+macOS पर ReBjörn, अंग्रेज़ी इंटरफ़ेस
+
+![VoxGarden 4.0 ReBjörn — Talking Head Vocoder](Media/VoxGarden-4.0-ReBjorn-en-vocoder.png)
+
+![VoxGarden 4.0 ReBjörn — Choir](Media/VoxGarden-4.0-ReBjorn-en-choir.png)
 
 ## 2.0 में नया: स्वर + गीत और रंगीन थीम
 
 स्रोत में **प्रयोगात्मक स्वर-से-गायन कार्यक्षेत्र** है: मानक MIDI आयात करें, धुन ट्रैक चुनें, Unicode अक्षरांश जोड़ें और तालिका में स्वर, शुरुआत व अवधि बदलें। अलग एक स्वर वाले ऑडियो से संपादन योग्य स्वर रूपरेखा मिलती है। **प्लगइन के अंदर स्वर डाउनलोड करें** (~401 MB मॉडल, साथ में निजी रनटाइम/कैश), दस स्वरों में से चुनें और मूल गायन रेंडर करें, फिर **मूल स्वर Live में खींचें** से VoxGarden वाले ऑडियो ट्रैक पर डालें और प्रिंट करने से पहले हार्मनी सुनकर बदलें। **Supertonic 3 न्यूरल उच्चारण + PSOLA** समय/सुर नियंत्रण अंग्रेज़ी, देवनागरी हिंदी, जर्मन, जापानी, रूसी व डच चलाते हैं। न्यूरल अनुमान में **Core ML GPU को प्राथमिकता** देता है; समय/सुर बदलाव व असमर्थित ग्राफ़ भाग CPU पर चलते हैं। यह बोली को गायन में बदलने वाला प्रयोग है; स्वाभाविकता सुनकर जाँचें। **गुलाबी, समुद्री और सूर्यास्त** थीम में हल्का/डार्क रूप है। [प्रवाह, गति व सीमाएँ (अंग्रेज़ी)](Singing.md)।
-
-
-![स्वर और गीत पूर्वावलोकन](Media/VoxGarden-3.0-Amphi-hi-score.png)
-
-<details><summary>Rose / 🌸</summary>
-
-![VoxGarden Rose](Media/VoxGarden-3.0-Amphi-hi-rose.png)
-
-</details>
 
 MIDI कॉर्ड और साथ बजते स्वर अपनी अवधि बनाए रखते हैं, दोहराए गए स्वर भी। पंक्ति चुनने के लिए क्लिक करें; कई स्वरों के लिए Cmd/Ctrl-क्लिक, सीमा के लिए Shift-क्लिक और संपादन के लिए डबल-क्लिक करें। गीत हर स्वर या एक साथ बजने वाले कॉर्ड को दे सकते हैं।
 
@@ -56,13 +53,13 @@ MIDI कॉर्ड और साथ बजते स्वर अपनी अ
 
 ## डाउनलोड और इंस्टॉल
 
-[**Apple Silicon macOS के लिए v3.0.0 डाउनलोड करें**](https://github.com/KiwiSingh/VoxGarden/releases/download/v3.0.0/VoxGarden-3.0.0-Amphi-macOS-arm64.zip) · [सभी रिलीज़](https://github.com/KiwiSingh/VoxGarden/releases)
+[macOS Apple Silicon](https://github.com/KiwiSingh/VoxGarden/releases/download/ReBj%C3%B6rn/VoxGarden-4.0.0-ReBjorn-macOS-arm64.zip) या [Windows x64](https://github.com/KiwiSingh/VoxGarden/releases/download/ReBj%C3%B6rn/VoxGarden-4.0.0-ReBjorn-Windows-x64.zip) डाउनलोड करें।
 
-1. ZIP निकालें और अपना ऑडियो होस्ट बंद करें।
-2. **Install.command** चलाएँ। VST3 उपयोगकर्ता के प्लगइन फ़ोल्डर में लगता है और पुराना VoxGarden सुरक्षित रखा जाता है।
-3. Ableton Live खोलें/दोबारा स्कैन करें: **VST3 → Kiwi Singh → VoxGarden**।
+1. ZIP खोलें और ऑडियो होस्ट बंद करें।
+2. macOS पर **Install.command** चलाएँ। Windows पर **Install.cmd** चलाकर एडमिन अनुमति दें। पुराने प्लगइन का बैकअप बनता है।
+3. Live खोलें या दोबारा स्कैन करें और **VST3 → Kiwi Singh → VoxGarden** चुनें। macOS में AU और स्टैंडअलोन ऐप भी हैं।
 
-पैकेज में स्टैंडअलोन ऐप भी है। मूल बिल्ड macOS 12+ को लक्षित करता है; बाइनरी arm64 है। Intel, Windows, Linux बाइनरी या AU पैकेज नहीं दिया गया है। बिल्ड ad-hoc signed है, Apple-notarized नहीं। इंस्टॉलर केवल इसी हस्ताक्षर-जाँचे प्लगइन का डाउनलोड चिह्न ठीक करता है।
+macOS बंडल ad hoc हस्ताक्षरित हैं और नोटराइज़ नहीं किए गए हैं। Windows बाइनरी हस्ताक्षरित नहीं हैं। [सभी रिलीज़](https://github.com/KiwiSingh/VoxGarden/releases) · [Windows निर्देश](Windows/README.md)।
 
 ## Ableton Live में उपयोग
 
@@ -93,6 +90,7 @@ macOS पर C++17 टूलचेन, CMake 3.24+, Ninja और Git चाह�
 ```sh
 git clone https://github.com/KiwiSingh/VoxGarden.git
 cd VoxGarden
+git switch --detach 'ReBjörn'
 bash prepare-deps.sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64
 cmake --build build --target VoxGarden_VST3 VoxGarden_Standalone VoxGardenCheck

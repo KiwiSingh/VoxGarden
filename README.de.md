@@ -2,17 +2,19 @@
 
 [English](README.md) · [हिन्दी](README.hi.md) · **Deutsch** · [Nederlands](README.nl.md) · [Русский](README.ru.md)
 
-Ein tonartbezogener Gesangschor-Effekt von **Kiwi Singh**: natürliche Begleitstimmen, kreative Stimmverwandlungen und optionales lokales KI-Rendern. **Version 3.0.0 — Amphi** · Apple-Silicon-macOS · VST3 + Standalone.
+Ein tonartbezogener Gesangschor-Effekt von **Kiwi Singh**: natürliche Begleitstimmen, kreative Stimmverwandlungen und optionales lokales KI-Rendern. **Version 4.0.0 — ReBjörn** · macOS Apple Silicon · Windows x64 · VST3 + Standalone.
 
-## Windows preview
+## ReBjörn: Talking Head
 
-Die **Windows-10/11-x64-Vorschau** ist verfügbar: [Windows VST3 + Standalone herunterladen](https://github.com/KiwiSingh/VoxGarden/releases/tag/v3.0.0-windows-preview.1). Mit 24-stimmigem DSP-Chor und integriertem Noten-Gesang. Windows nutzt DirectML, falls verfügbar, sonst CPU. Die ältere optionale Seed-VC-Konvertierung bleibt macOS-exklusiv. [Windows-Anleitung und Grenzen (Englisch)](Windows/README.md). Die stabile macOS-Veröffentlichung bleibt unverändert.
+Unter **Talking Head** stehen Vocoder, Talkbox, Tuned und Harmony bereit. Der Vocoder formt einen Synthesizer mit einer Gesangsfilterbank. Talkbox überträgt die Stimmhüllkurve. Tuned nutzt einen oktavgeschichteten Klangträger, Harmony einen Akkordträger mit vier Noten. Grundton und Tonleiter wählen oder für Vocoder und Talkbox MIDI-Akkorde spielen. **Clarity** betont die oberen Stimmanteile, **Envelope response** regelt Attack und Release. **Blend** mischt Effekt und Direktsignal. Cyberpunk wird in Talking Head aktiviert und lässt sich auch global wählen. Acht Startklänge stehen im Preset-Menü bereit.
+
+## macOS und Windows
+
+Die stabile [ReBjörn-Version](https://github.com/KiwiSingh/VoxGarden/releases/tag/ReBj%C3%B6rn) gibt es für Apple Silicon und Windows x64. Beide enthalten VST3 und Standalone, macOS zusätzlich AU. Windows hat automatische Prüfungen bestanden. Manuelle DAW- und GPU-Tests stehen noch aus. Die Windows-Binärdateien sind nicht signiert.
 
 ## Neu in 3.0 „Amphi“: 24 Stimmen und gemerktes Design
 
 VoxGarden 3.0 Amphi bietet **1–24 Chorstimmen** in drei Achterbänken mit separatem Mute/Solo und Stimmreglern. **Abtei-Ensemble 24**, **Kammerensemble 16** und **Samtige Abtei 24** sind eigene DSP-Klänge, keine Cymatics-Aufnahmen oder Abbey-Road-Samples. Ungenutzte Stimmen überspringen die Tonhöhenbearbeitung. Das zuletzt gewählte Design samt Hell/Dunkel wird Standard für neue Instanzen; Projekte behalten ihr eigenes Design, ohne den Standard zu ändern. Alte 2.0-Parameter und Achtstimmenklänge bleiben erhalten; neue Regler werden angehängt.
-
-![VoxGarden 3.0 Amphi — Abbey Ensemble 24](Media/VoxGarden-3.0-Amphi-abbey24.png)
 
 ### Amphitheater und Genre-Klänge
 
@@ -22,20 +24,15 @@ Bollywood, Italodisco, Disco polo und Klassik erhalten **12 neue Ausgangsklänge
 
 ## Screenshots
 
-![VoxGarden auf Deutsch, dunkles Thema](Media/VoxGarden-3.0-Amphi-de-rose.png)
+ReBjörn unter macOS, englische Oberfläche
+
+![VoxGarden 4.0 ReBjörn — Talking Head Vocoder](Media/VoxGarden-4.0-ReBjorn-en-vocoder.png)
+
+![VoxGarden 4.0 ReBjörn — Choir](Media/VoxGarden-4.0-ReBjorn-en-choir.png)
 
 ## Neu in 2.0: Noten + Liedtext und farbige Themen
 
 Der Quellcode enthält einen **experimentellen Noten-zu-Gesang-Arbeitsbereich**: Standard-MIDI importieren, Melodiespur wählen, Unicode-Silben zuweisen und Notennamen, Start und Dauer in einer Tabelle bearbeiten. Isoliertes Audio liefert eine editierbare einstimmige Notenskizze. **Stimmen direkt im Plugin laden** (~401 MB Modelle plus eigene Laufzeit/Cache), eine von zehn Stimmen wählen und trockenen Gesang rendern und mit **Trockenen Gesang zu Live ziehen** auf die Audiospur mit VoxGarden ziehen, um Harmonien vor dem Rendern anzuhören und einzustellen. **Supertonic 3 für neuronale Aussprache + PSOLA** für Zeit/Tonhöhe unterstützt Englisch, Hindi in Devanagari, Deutsch, Japanisch, Russisch und Niederländisch. **Core ML bevorzugt die GPU**; Zeitbearbeitung und nicht unterstützte Graphoperationen laufen auf der CPU. Dies ist an Noten angepasste Sprache, kein trainiertes Gesangsmodell; Natürlichkeit bitte anhören. **Rosa, Ozean und Sonnenuntergang** bieten helle/dunkle Varianten. [Ablauf, Messwerte und Grenzen (Englisch)](Singing.md).
-
-
-![Vorschau Noten und Liedtext](Media/VoxGarden-3.0-Amphi-de-score.png)
-
-<details><summary>Rose / 🌸</summary>
-
-![VoxGarden Rose](Media/VoxGarden-3.0-Amphi-de-rose.png)
-
-</details>
 
 MIDI-Akkorde und überlappende Noten behalten ihre Dauer, auch bei wiederholten Tonhöhen. Klicken wählt eine Zeile; Cmd/Strg-Klick wählt mehrere Noten, Umschalt-Klick einen Bereich, Doppelklick bearbeitet eine Zelle. Text kann pro Note oder gleichzeitigem Akkord zugewiesen werden.
 
@@ -56,13 +53,13 @@ VoxGarden VST3 als Effekt in **SnappySnapFX** laden und unterschiedliche Einstel
 
 ## Download und Installation
 
-[**v3.0.0 für Apple-Silicon-macOS herunterladen**](https://github.com/KiwiSingh/VoxGarden/releases/download/v3.0.0/VoxGarden-3.0.0-Amphi-macOS-arm64.zip) · [Alle Releases](https://github.com/KiwiSingh/VoxGarden/releases)
+[macOS Apple Silicon](https://github.com/KiwiSingh/VoxGarden/releases/download/ReBj%C3%B6rn/VoxGarden-4.0.0-ReBjorn-macOS-arm64.zip) oder [Windows x64](https://github.com/KiwiSingh/VoxGarden/releases/download/ReBj%C3%B6rn/VoxGarden-4.0.0-ReBjorn-Windows-x64.zip) herunterladen.
 
 1. ZIP entpacken und den Audiohost schließen.
-2. **Install.command** starten. Das VST3 wird im Benutzer-Pluginordner installiert; eine ältere VoxGarden-Installation wird gesichert.
-3. Ableton Live öffnen/neu scannen: **VST3 → Kiwi Singh → VoxGarden**.
+2. Unter macOS **Install.command** starten, unter Windows **Install.cmd** ausführen und die Administratorabfrage bestätigen. Vorhandene Plugins werden gesichert.
+3. Live öffnen oder neu scannen und **VST3 → Kiwi Singh → VoxGarden** auswählen. macOS enthält auch AU und eine Standalone-App.
 
-Eine Standalone-App ist enthalten. Ziel des nativen Builds ist macOS 12+; die Binärdateien sind arm64. Keine Intel-/Windows-/Linux-Binärdateien und kein AU-Paket. Der Build ist ad-hoc signiert, nicht von Apple notarisiert. Der Installer repariert den Downloadmarker nur für dieses signaturgeprüfte Plugin.
+Die macOS-Bundles sind ad hoc signiert und nicht notarisiert. Windows-Binärdateien sind nicht signiert. [Alle Releases](https://github.com/KiwiSingh/VoxGarden/releases) · [Windows-Anleitung](Windows/README.md).
 
 ## Verwendung in Ableton Live
 
@@ -93,6 +90,7 @@ C++17-Werkzeugkette, CMake 3.24+, Ninja und Git auf macOS erforderlich. Abhängi
 ```sh
 git clone https://github.com/KiwiSingh/VoxGarden.git
 cd VoxGarden
+git switch --detach 'ReBjörn'
 bash prepare-deps.sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64
 cmake --build build --target VoxGarden_VST3 VoxGarden_Standalone VoxGardenCheck
