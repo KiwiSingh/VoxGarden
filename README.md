@@ -2,23 +2,19 @@
 
 **English** · [हिन्दी](README.hi.md) · [Deutsch](README.de.md) · [Nederlands](README.nl.md) · [Русский](README.ru.md)
 
-A key-aware vocal choir effect by **Kiwi Singh**, with natural backing parts, playful voice transformations and optional local AI printing. **Version 4.0.0 — Rebjörn** · Apple Silicon macOS · VST3 + standalone.
+A key-aware vocal choir effect by **Kiwi Singh**, with natural backing parts, playful voice transformations and optional local AI printing. **Version 4.0.0 — ReBjörn** · macOS Apple Silicon · Windows x64 · VST3 + standalone.
 
-## Talking Head mode
+## ReBjörn: Talking Head
 
-Switch from the choir to four real-time vocal machines: **Vocoder** uses a MIDI or pitch-following synth carrier shaped by a matched 20-band vocal filter bank; **Talkbox** uses LPC vocal-envelope transfer with consonant-aware noise excitation; **Tuned** snaps the lead to the selected scale and adds six pitch-shifted harmony voices; **Harmony** keeps the natural lead and adds a four-voice choir. Classic, Warm, Bright and Dark moods shape the vocoder/talkbox tone, and Blend balances the effect with the dry vocal.
+Choose **Talking Head** to use Vocoder, Talkbox, Tuned or Harmony. Vocoder shapes a synth carrier with the vocal filter bank. Talkbox uses vocal envelope transfer. Tuned uses an octave layered carrier and Harmony uses a four-note chord carrier. Set the root and scale or play MIDI chords for Vocoder and Talkbox. **Clarity** adds upper vocal presence and **Envelope response** adjusts attack and release. **Blend** balances the effect with the dry input. Cyberpunk activates when you enter Talking Head and can also be selected globally. Eight Talking Head starting sounds are available in the preset menu.
 
-The filter bank, oscillator and pitch correction run locally in the shared C++ DSP, with no downloaded model or network service. The same controls and processing are included in the macOS and Windows builds. Choose the song key and scale yourself; automatic key detection is not provided.
+## macOS and Windows
 
-## Windows preview
-
-A **Windows 10/11 x64 preview** is now available: [download Windows VST3 + standalone](https://github.com/KiwiSingh/VoxGarden/releases/tag/v3.0.0-windows-preview.1). It includes the 24-voice DSP choir and in-plugin score singing. Windows uses DirectML when available and CPU otherwise; the older optional Seed-VC conversion remains macOS-only. See [Windows setup and limits](Windows/README.md). The existing macOS stable release is unchanged.
+Download the stable [ReBjörn release](https://github.com/KiwiSingh/VoxGarden/releases/tag/ReBj%C3%B6rn) for Apple Silicon macOS or Windows x64. Both include VST3 and standalone; macOS also includes AU. Windows passed automated checks. Manual DAW and physical GPU validation remain outstanding. The Windows binaries are unsigned.
 
 ## New in 3.0 “Amphi”: 24 voices and remembered appearance
 
 VoxGarden 3.0 Amphi adds **1–24 choir voices**, edited in three banks of eight with independent mute/solo and voice controls. **Abbey Ensemble 24**, **Chamber Ensemble 16** and **Velvet Abbey 24** are original DSP choir textures with varied voicing, placement, formants and depth—not Cymatics recordings or an Abbey Road sample library. Unused voices skip pitch processing. The last explicitly chosen theme and light/dark setting become the default for fresh instances; saved projects keep their own appearance and do not replace that default. Original 2.0 parameter IDs, indices and ranges remain intact; extra controls are appended. Existing eight-voice sounds retain their sizes.
-
-![VoxGarden 3.0 Amphi — Abbey Ensemble 24](Media/VoxGarden-3.0-Amphi-abbey24.png)
 
 ### Amphitheatre and genre sounds
 
@@ -28,20 +24,15 @@ Four genre menus add **12 starting sounds**: Bollywood (Intimate Backing, Cinema
 
 ## Screenshots
 
-![VoxGarden in English, dark theme](Media/VoxGarden-3.0-Amphi-en-rose.png)
+ReBjörn on macOS, shown in English
+
+![VoxGarden 4.0 ReBjörn — Talking Head Vocoder](Media/VoxGarden-4.0-ReBjorn-en-vocoder.png)
+
+![VoxGarden 4.0 ReBjörn — Choir](Media/VoxGarden-4.0-ReBjorn-en-choir.png)
 
 ## New in 2.0: notes + lyrics and colourful themes
 
 VoxGarden 2.0 includes an **experimental score-to-singing workspace**: import standard MIDI, select a melody track, assign Unicode syllables and edit note names, start and duration in a table. Isolated audio supplies an editable monophonic pitch sketch. **Download voices inside the plugin** (~401 MB of models plus a private runtime/cache), choose from ten voices, render a dry vocal, then **Drag dry vocal to Live** onto the audio track containing VoxGarden to audition and adjust harmonies before printing. **Supertonic 3 neural pronunciation + PSOLA** retiming supports English, Hindi in Devanagari, German, Japanese, Russian and Dutch. **Core ML with GPU-preferred settings** handles neural inference; CPU handles score retiming and unsupported graph operations. This is speech adapted into singing, not a trained singing model; naturalness needs auditioning. **Rose, Ocean and Sunset** each offer light and dark variants. [Workflow, benchmarks and limits](Singing.md).
-
-
-![Notes and lyrics preview](Media/VoxGarden-3.0-Amphi-en-score.png)
-
-<details><summary>Rose / 🌸</summary>
-
-![VoxGarden Rose](Media/VoxGarden-3.0-Amphi-en-rose.png)
-
-</details>
 
 MIDI chords and overlapping notes retain their durations, including repeated pitches. Click a row to select it; Cmd/Ctrl-click selects several notes, Shift-click selects a range, and double-click edits a cell. Lyrics can be assigned per note or per simultaneous chord.
 
@@ -62,13 +53,13 @@ Load VoxGarden VST3 as an effect in **SnappySnapFX**, then save different harmon
 
 ## Download and install
 
-[**Download v3.0.0 for Apple Silicon macOS**](https://github.com/KiwiSingh/VoxGarden/releases/download/v3.0.0/VoxGarden-3.0.0-Amphi-macOS-arm64.zip) · [All releases](https://github.com/KiwiSingh/VoxGarden/releases)
+Download [macOS Apple Silicon](https://github.com/KiwiSingh/VoxGarden/releases/download/ReBj%C3%B6rn/VoxGarden-4.0.0-ReBjorn-macOS-arm64.zip) or [Windows x64](https://github.com/KiwiSingh/VoxGarden/releases/download/ReBj%C3%B6rn/VoxGarden-4.0.0-ReBjorn-Windows-x64.zip).
 
 1. Extract the ZIP and close your audio host.
-2. Run **Install.command**. It installs the VST3 in your user plugin folder and backs up an earlier VoxGarden installation.
-3. Open/rescan Ableton Live and find **VST3 → Kiwi Singh → VoxGarden**.
+2. On macOS run **Install.command**. On Windows run **Install.cmd** and approve the administrator prompt. Existing plug-ins are backed up.
+3. Open or rescan Live and find **VST3 → Kiwi Singh → VoxGarden**. macOS also includes an AU and standalone app.
 
-The package includes a standalone app. The native build targets macOS 12+; supplied binaries are arm64. Intel/Windows/Linux binaries and an AU package are not supplied. Builds are ad-hoc signed, not Apple-notarized. The installer repairs the download marker only on this signature-verified plugin.
+macOS bundles are ad hoc signed and are not notarized. Windows binaries are unsigned. See [all releases](https://github.com/KiwiSingh/VoxGarden/releases) and [Windows setup](Windows/README.md).
 
 ## Use in Ableton Live
 
@@ -99,6 +90,7 @@ Requires a C++17 toolchain, CMake 3.24+, Ninja and Git on macOS. Dependencies ar
 ```sh
 git clone https://github.com/KiwiSingh/VoxGarden.git
 cd VoxGarden
+git switch --detach 'ReBjörn'
 bash prepare-deps.sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64
 cmake --build build --target VoxGarden_VST3 VoxGarden_Standalone VoxGardenCheck
